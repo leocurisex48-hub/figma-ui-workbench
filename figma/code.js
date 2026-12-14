@@ -1,6 +1,7 @@
 // Figma plugin sandbox. Coordinates are absolute in the source document.
-figma.showUI(__html__, {width:350,height:228});
-async function collect(node, warnings) {
+figma.showUI(__html__, {width:380,height:430});
+async function collect(node, warnings, budget) {
+  if(--budget.remaining<0)throw Error('选区超过 2000 层，请选择较小的画框');
   const b = node.absoluteBoundingBox;
   if (!b || b.width<=0 || b.height<=0) throw Error('无法读取尺寸：'+node.name);
   const base = {name:node.name,x:b.x,y:b.y,w:b.width,h:b.height,children:[],
@@ -36,7 +37,7 @@ async function collect(node, warnings) {
         base.children.push({name:'Background',kind:'fill',children:[],x:b.x,y:b.y,w:b.width,h:b.height,
           rgba:[c.r,c.g,c.b,paints[0].opacity===undefined?1:paints[0].opacity]});
       }
-      for(const child of node.children) if(child.visible) base.children.push(await collect(child,warnings));
+      for(const child of node.children) if(child.visible) base.children.push(await collect(child,warnings,budget));
       return base;
     }
   }
@@ -45,12 +46,22 @@ async function collect(node, warnings) {
   const r=node.absoluteRenderBounds||b;
   return Object.assign(base,{kind:'image',x:r.x,y:r.y,w:r.width,h:r.height,png:figma.base64Encode(bytes)});
 }
-figma.ui.onmessage=async ()=>{
+if(typeof figma.on==='function')figma.on('selectionchange',()=>{
+  figma.ui.postMessage({changed:true,count:figma.currentPage.selection.length});
+});
+figma.ui.onmessage=async mode=>{
   try{
     const selection=figma.currentPage.selection;
     if(selection.length!==1)throw Error('请先选中一个画框或图层');
     const warnings=[];
-    const root=await collect(selection[0],warnings);
-    figma.ui.postMessage({version:1,root,warnings});
+    const root=await collect(selection[0],warnings,{remaining:2000});
+    const data={version:1,root,warnings};
+    if(mode==='bridge'){
+      try{
+        const bytes=await selection[0].exportAsync({format:'PNG',constraint:{type:'SCALE',value:Math.min(1,800/Math.max(root.w,root.h))}});
+        data.preview=figma.base64Encode(bytes);
+      }catch(e){warnings.push('未生成 MCP 缩略图')}
+    }
+    figma.ui.postMessage(data);
   }catch(e){figma.ui.postMessage({error:String(e)})}
 };

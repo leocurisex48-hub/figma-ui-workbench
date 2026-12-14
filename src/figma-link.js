@@ -64,18 +64,25 @@ function convertTree(source){
   }
   return {root:visit(source,0),warnings,images};
 }
-async function readDesign(key,id,token,signal,status){
+async function readDesign(key,id,token,signal,status,browse=false){
   const read=path=>apiRead(path,token,signal);
   status('正在读取图层…');
   let node;
   if(!id||id==='0:0'){
-    const file=await read('files/'+key+'?depth=2');
-    return {pages:file.document.children};
+    const file=await read('files/'+key+'?depth=1');
+    return {pages:[file.document]};
   }
-  const result=await read('files/'+key+'/nodes?ids='+encodeURIComponent(id));
+  const path='files/'+key+'/nodes?ids='+encodeURIComponent(id);
+  const shallow=browse||/^0:\d+$/.test(id);
+  let result=await read(path+(shallow?'&depth=1':''));
   node=result.nodes?.[id]?.document;
   if(!node||node.visible===false)throw Error('图层不存在或已隐藏，请重新复制可见画框的链接');
-  if(node.type==='CANVAS')return {pages:[node]};
+  if(node.type==='CANVAS'||browse)return {pages:[node]};
+  if(shallow&&node.type!=='DOCUMENT'){
+    result=await read(path);
+    node=result.nodes?.[id]?.document;
+    if(!node)throw Error('图层已变更，请重新读取');
+  }
   if(node.type==='DOCUMENT')return {pages:node.children};
   const {root,warnings,images}=convertTree(node);
   let total=0,done=0;

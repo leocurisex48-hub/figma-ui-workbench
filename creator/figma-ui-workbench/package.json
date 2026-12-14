@@ -1,0 +1,20 @@
+{
+  "name": "figma-ui-workbench",
+  "version": "0.6.0",
+  "description": "从本地 Figma UI Workbench 导入界面",
+  "main": "main.js",
+  "main-menu": {
+    "i18n:MAIN_MENU.package.title/Figma UI Workbench": {
+      "message": "figma-ui-workbench:open"
+    }
+  },
+  "panel": {
+    "main": "panel.js",
+    "type": "dockable",
+    "title": "Figma UI Workbench",
+    "width": 450,
+    "height": 550,
+    "min-width": 360,
+    "min-height": 420
+  }
+}

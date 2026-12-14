@@ -62,10 +62,24 @@ fs.writeFileSync(page,fs.readFileSync('Workbench.html','utf8').replace('</html>'
     rows[7].click();rows[8].dispatchEvent(new MouseEvent('click',{ctrlKey:true}));$('merge').click();
     check(!$('plan').open&&layers.length===12,'protected text');
     const panel={id:'4:5',name:'LinkPanel',type:'FRAME',absoluteBoundingBox:{x:12,y:12,width:300,height:200},children:[]};
-    window.fetch=async url=>Response.json(url.includes('/nodes?')?{nodes:{'4:5':{document:panel}}}:{document:{children:[{name:'Page',children:[panel]}]}});
+    const pageNode={id:'0:1',type:'CANVAS',name:'Page',children:[panel]};
+    window.fetch=async url=>{
+      if(url.includes('0%3A1')){
+        check(url.endsWith('&depth=1'),'page depth');
+        return Response.json({nodes:{'0:1':{document:pageNode}}});
+      }
+      if(url.includes('/nodes?'))return Response.json({nodes:{'4:5':{document:panel}}});
+      check(url.endsWith('?depth=1'),'file depth');
+      return Response.json({document:{children:[{...pageNode,children:[]}]}});
+    };
     $('fromLink').click();
     $('designLink').value='https://www.figma.com/design/Mock/name';$('figKey').value='mock';
     await $('readLink').onclick();
+    check($('frames').value==='0:1','page list');
+    await $('readLink').onclick();
+    $('upLevel').click();
+    check($('frames').value==='0:1','back');
+    await $('browse').onclick();
     if($('frames').value!=='4:5')throw Error('frame list');
     await $('readLink').onclick();
     await new Promise(r=>setTimeout(r,100));

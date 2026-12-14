@@ -1,0 +1,85 @@
+'use strict';
+const fs=require('fs'),path=require('path'),http=require('http');
+const {pack,validate,safeName}=require('./core');
+function request(pair,route,port=41739){
+  return new Promise((resolve,reject)=>{
+    if(!/^[a-zA-Z0-9_-]{24}$/.test(pair))return reject(Error('请输入启动窗口中的 24 位配对码'));
+    const req=http.get({hostname:'127.0.0.1',port,path:route,headers:{Authorization:'Bearer '+pair}},res=>{
+      if(res.statusCode!==200){
+        res.resume();
+        return reject(Error(({401:'配对码无效，请重新配对',404:'此来源尚未发送，请先发送并刷新'})[res.statusCode]||'桥接服务返回 '+res.statusCode));
+      }
+      let size=0;const chunks=[];
+      res.on('error',reject);
+      res.on('aborted',()=>reject(Error('接收中断，请重试')));
+      res.on('data',chunk=>{
+        size+=chunk.length;
+        if(size>101*1024*1024){reject(Error('数据超过上限'));res.destroy();return}
+        chunks.push(chunk);
+      });
+      res.on('end',()=>{
+        try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))}
+        catch(e){reject(Error('桥接数据无法解析'))}
+      });
+    });
+    req.setTimeout(30000,()=>req.destroy(Error('接收超时')));
+    req.on('error',err=>reject(err.code==='ECONNREFUSED'?Error('请启动 Start-Bridge.cmd'):err));
+  });
+}
+function segment(s){
+  if(typeof s!=='string'||!s||s!==safeName(s)||s.startsWith('.')||/[\\/:]/.test(s))throw Error('目录或名称无效，请使用不超过 64 字符的普通名称');
+  return s;
+}
+function writeNew(project,folder,name,snapshot,revision,fillPng){
+  if(!Number.isInteger(revision)||snapshot.bridgeRevision!==revision)throw Error('选区已更新，请刷新后再导入');
+  const root=validate(snapshot);
+  function prepare(n){
+    if(n.kind==='fill'){n.kind='image';n.png=fillPng(n.rgba)}
+    if(n.kind==='image'){
+      const buf=Buffer.from(n.png,'base64');
+      if(buf.length<33||buf.toString('ascii',12,16)!=='IHDR'||!buf.readUInt32BE(16)||!buf.readUInt32BE(20))throw Error('图片数据异常：'+n.name);
+    }
+    n.children.forEach(prepare);
+  }
+  const parts=folder.trim().replace(/\\/g,'/').replace(/\/$/,'').split('/');
+  if(parts.shift()!=='assets')throw Error('目标必须在当前项目的 assets 内');
+  parts.forEach(segment);segment(name);
+  const base=fs.realpathSync(project);
+  let dir=path.join(base,'assets');
+  function check(p){
+    const info=fs.lstatSync(p);
+    if(!info.isDirectory()||info.isSymbolicLink()||fs.realpathSync(p)!==p)throw Error('目录无效或包含链接：'+p);
+  }
+  check(dir);
+  prepare(root);
+  const files=pack(root,name);
+  for(const part of parts){
+    dir=path.join(dir,part);
+    if(!fs.existsSync(dir))fs.mkdirSync(dir);
+    check(dir);
+  }
+  const target=path.join(dir,name);
+  if(fs.existsSync(target)||fs.existsSync(target+'.meta'))throw Error('同名目录已存在，请更换名称。未覆盖原资源');
+  // Stage outside assets. Only a complete folder is presented to AssetDB.
+  const stage=fs.mkdtempSync(path.join(base,'.fui-stage-'));
+  const written=[];
+  try{
+    for(const [key,bytes] of Object.entries(files)){
+      const parts=key.split('/');
+      if(parts.shift()!==name||parts.some(s=>!s||s==='.'||s==='..'||/[\\:]/.test(s)))throw Error('非法资源路径');
+      const file=path.join(stage,...parts);
+      if(!fs.existsSync(path.dirname(file)))fs.mkdirSync(path.dirname(file));
+      fs.writeFileSync(file,Buffer.from(bytes),{flag:'wx'});written.push(file);
+    }
+    if(fs.existsSync(target)||fs.existsSync(target+'.meta'))throw Error('目标目录发生变化，请重试');
+    fs.renameSync(stage,target);
+  }catch(error){
+    for(const f of written)if(fs.existsSync(f))fs.unlinkSync(f);
+    const tex=path.join(stage,'textures');
+    if(fs.existsSync(tex))fs.rmdirSync(tex);
+    fs.rmdirSync(stage);throw error;
+  }
+  const url=['db://assets',...parts,name,name+'.prefab'].join('/');
+  return {url,images:written.filter(f=>f.endsWith('.png')).length};
+}
+module.exports={request,writeNew};

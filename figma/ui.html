@@ -1,7 +1,64 @@
-<!doctype html><meta charset="utf-8"><style>body{font:14px/1.6 sans-serif;margin:20px;color:#27243c}button,a{background:#5942cf;color:white;border:0;padding:10px 16px;border-radius:7px;cursor:pointer;text-decoration:none}p{overflow:auto;max-height:72px}</style><b>Figma UI Workbench</b><p id="msg">选中一个画框。使用 [button] 标记按钮，使用 [merge] 合并切图。</p><button id="go">读取选区</button> <a hidden id="save" download="selection.fui.json">保存设计包</a>
+<!doctype html><meta charset="utf-8">
+<style>body{font:14px/1.6 sans-serif;margin:18px;color:#27243c}button,a,input{border:1px solid #ddd;padding:9px;border-radius:7px;text-decoration:none;font:inherit}button,a{cursor:pointer;color:#5642bd;background:white}#send,#connect{background:#5942cf;color:white}button:disabled{opacity:.4}p{overflow:auto;max-height:68px}small{color:#69657e}input{width:205px}hr{border:0;border-top:1px solid #eee;margin:20px 0}</style>
+<b>Figma UI Workbench · 0.6</b><p><input id="key" type="password" autocomplete="off" placeholder="启动窗口中的配对码"> <button id="connect">连接</button></p>
+<p id="state">未连接 · 请先运行 Start-Bridge.cmd</p>
+<button id="send" disabled>发送当前选区</button> <label><input style="width:auto" type="checkbox" id="auto" disabled> 切换选区自动发送</label>
+<p id="msg">选中一个画框。使用 [button] 标记按钮，使用 [merge] 合并切图。</p>
+<hr><small>离线方式 · 无需连接</small><p><button id="go">读取选区</button> <a hidden id="save" download="selection.fui.json">保存设计包</a></p>
 <script>
-go.onclick=()=>{go.disabled=true;save.hidden=true;msg.textContent='正在导出…';parent.postMessage({pluginMessage:'export'},'*')};
-onmessage=e=>{const d=e.data.pluginMessage;if(!d)return;go.disabled=false;if(d.error){msg.textContent=d.error;return}
-msg.textContent=d.root.name+' · '+d.warnings.length+' 个文本或容器转为图片。保存后到工作台打开。';
-URL.revokeObjectURL(save.href);save.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));save.hidden=false};
+const el=id=>document.getElementById(id);
+let code='',busy=false,mode='',timer,pending=false,epoch=0;
+function update(){
+  el('send').disabled=!code||busy;el('auto').disabled=!code;el('go').disabled=busy;
+  el('connect').textContent=code?'断开':'连接';el('key').disabled=!!code;
+}
+function disconnect(){
+  epoch++;code='';el('key').value='';el('auto').checked=false;pending=false;
+  clearTimeout(timer);el('state').textContent='未连接';update();
+}
+async function call(path,body){
+  const res=await fetch('http://127.0.0.1:41739/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+code},
+    body,credentials:'omit',redirect:'error'});
+  if(!res.ok)throw Error(({401:'配对码失效，请重新连接',409:'正在接收其他选区',413:'设计包超过 100 MB',400:'设计包无效或超过 2000 层'})[res.status]||'连接失败');
+  return res.json();
+}
+setInterval(async()=>{
+  if(!code||busy||el('connect').disabled)return;
+  const id=epoch;
+  try{await call('status')}catch(e){if(id===epoch){disconnect();el('state').textContent='连接中断，请检查桥接服务并重新配对'}}
+},8000);
+el('connect').onclick=async()=>{
+  if(code)return disconnect();
+  code=el('key').value.trim();if(!code)return;
+  const id=++epoch;el('connect').disabled=true;
+  try{await call('status');el('state').textContent='● 已连接 · 仅本机';el('key').value=''}
+  catch(e){if(id===epoch){disconnect();el('state').textContent=e.message+' · 检查本地服务与网络权限'}}
+  finally{el('connect').disabled=false;update()}
+};
+let job;
+function run(type){
+  if(busy||type==='bridge'&&!code)return;
+  job=epoch;busy=true;mode=type;update();el('save').hidden=true;el('msg').textContent='正在读取选区…';
+  parent.postMessage({pluginMessage:type},'*');
+}
+el('go').onclick=()=>run('export');el('send').onclick=()=>run('bridge');
+function schedule(){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{if(!el('auto').checked)return;if(busy)pending=true;else run('bridge')},600);
+}
+onmessage=async e=>{
+  if(e.source!==parent)return;
+  const d=e.data.pluginMessage;if(!d)return;
+  if(d.changed){clearTimeout(timer);pending=false;if(d.count===1&&el('auto').checked)schedule();return}
+  try{
+    if(d.error)throw Error(d.error);
+    const blob=new Blob([JSON.stringify(d)],{type:'application/json'});
+    URL.revokeObjectURL(el('save').href);el('save').href=URL.createObjectURL(blob);el('save').hidden=false;
+    if(mode==='bridge'&&job===epoch&&code){
+      const result=await call('selection',blob);
+      el('msg').textContent='已发送 '+result.name+' · '+result.nodes+' 层。请在工作台导入。';
+    }else el('msg').textContent=d.root.name+' · 可保存设计包';
+  }catch(err){el('msg').textContent=err.message}
+  finally{busy=false;update();if(pending){pending=false;schedule()}}
+};
 </script>

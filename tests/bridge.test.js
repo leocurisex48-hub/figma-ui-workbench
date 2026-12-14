@@ -1,0 +1,33 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createBridge}=require('../bridge/server');
+const {once}=require('node:events');
+const preview='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+const base={x:0,y:0,w:100,h:100,kind:'group',children:[],name:'Panel'};
+const data={version:1,preview,root:{...base,children:Array.from({length:140},(_,i)=>({...base,name:'Item '+i,kind:'image',png:preview}))}};
+test('loopback pairing, 141-layer handoff and read-only MCP',async t=>{
+  const {server,pair,mcp}=createBridge();
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(()=>server.close());
+  const url='http://127.0.0.1:'+server.address().port;
+  const call=(route,token,body,origin='null',method=body?'POST':'GET')=>fetch(url+route,{method,
+    headers:{Authorization:'Bearer '+token,...(origin?{Origin:origin}:{})},body:body?JSON.stringify(body):undefined});
+  assert.equal((await call('/status','bad')).status,401);
+  assert.equal((await call('/status',pair,null,'https://invalid.test')).status,403);
+  assert.equal((await call('/selection',mcp,data)).status,401);
+  assert.equal((await call('/mcp',pair,{},'')).status,401);
+  assert.equal((await call('/mcp',mcp,{})).status,403);
+  assert.equal((await call('/selection',pair,data)).status,200);
+  assert.equal((await call('/selection',pair,{version:1})).status,400);
+  assert.equal((await (await call('/selection',pair)).json()).root.children.length,140);
+  const rpc=async(method,params={})=>(await call('/mcp',mcp,{jsonrpc:'2.0',id:1,method,params},'')).json();
+  const tool=async(name,args={})=>(await rpc('tools/call',{name,arguments:args})).result;
+  assert.equal((await rpc('initialize')).result.serverInfo.version,'0.6.0');
+  assert.equal((await rpc('tools/list')).result.tools.length,4);
+  assert.equal(JSON.parse((await tool('figma_get_selection')).content[0].text).nodes,141);
+  assert.equal(JSON.parse((await tool('figma_get_layers',{offset:139})).content[0].text).layers.length,2);
+  assert.equal((await tool('figma_get_preview')).content[0].data,preview);
+  assert.equal(JSON.parse((await tool('ui_analyze')).content[0].text).reused,139);
+  assert.equal((await rpc('tools/call',{name:'delete'})).error.code,-32602);
+  assert.equal((await call('/selection',pair,null,'null','DELETE')).status,204);
+  assert.equal((await tool('ui_analyze')).isError,true);
+});

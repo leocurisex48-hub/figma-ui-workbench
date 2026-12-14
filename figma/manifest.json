@@ -1,5 +1,5 @@
 {
-  "name": "Figma UI Workbench · 选区导出",
+  "name": "Figma UI Workbench · 本地桥接",
   "id": "1583062113746140801",
   "api": "1.0.0",
   "main": "code.js",
@@ -11,6 +11,9 @@
   "networkAccess": {
     "allowedDomains": [
       "none"
+    ],
+    "devAllowedDomains": [
+      "http://127.0.0.1:41739"
     ]
   }
 }

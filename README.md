@@ -1,6 +1,44 @@
-# Figma UI Workbench 0.3
+# Figma UI Workbench 0.6
 
 双击 Workbench.html，在新版 Chrome 或 Edge 中离线使用。源码检出后可用 Node.js 24 运行 node build.js 生成此文件。本地设计包无需联网或令牌。
+
+## Creator 2.4.10 编辑器插件
+
+1. 保存工程后，将完整包内 creator/figma-ui-workbench 目录复制到游戏项目 packages 下。也可将单独插件 ZIP 解压到 packages。确认 packages/figma-ui-workbench/package.json 存在，不要放入 assets。重启该工程，从扩展菜单打开 Figma UI Workbench。
+2. 停止旧版服务，运行完整包中的 Start-Bridge.cmd。插件单独安装包不包含桥接服务。使用“插件与工作台配对码”，不要使用 MCP 密钥或 Figma 个人令牌。
+3. 原始选区：在 Figma 插件中发送一个画框。优化稿：在工作台编辑后，打开本地桥接并点击“发送优化稿到 Creator”。这两份快照分别保存。对任一来源再次修改后要重新发送。
+4. Creator 面板选择来源，输入配对码，点“连接并刷新”。核对名称、时间和层数，输入 assets 下的目标目录及新 Prefab 名称。点击“一键导入 Prefab”，等待资源库刷新。将生成的 Prefab 拖到 Canvas，检查字体、遮挡和按钮。
+5. 仅写入新目录，不覆盖或更新已有 Prefab，不修改打开的场景。按钮不含业务回调。当前版本不负责跨次资源复用和旧 UUID 迁移。更换选区后若提示版本变化，请再刷新。
+6. 插件 core.js 由 node build.js 从 src/core.js 生成，修改序列化逻辑后需重新构建并更新插件。
+
+## 本地桥接快速开始
+
+1. Windows 安装 Node.js 24，完整解压 ZIP，双击 Start-Bridge.cmd。macOS 在目录下运行 node bridge/server.js。源码检出后先运行 node build.js。运行时不需要 npm 安装依赖。
+2. 打开 http://127.0.0.1:41739/ 或 Workbench.html。点击「本地桥接」，使用启动窗口的插件与工作台配对码，点击连接。
+3. 在 Figma 桌面开发插件中重新导入本版 figma/manifest.json，启动「Figma UI Workbench · 本地桥接」。输入相同配对码。若系统提示本地网络权限，请核对地址为本机 127.0.0.1 后允许。不要输入 Figma 个人访问令牌。
+4. 选中一个可见画框，点击「发送当前选区」。可勾选切换选区自动发送，仅作用于单选变化，同一选区改图后需再次发送。插件窗口需保持打开。单次最多 2000 节点、100 MiB 请求体。大页面请选择具体画框。
+5. 工作台提示新选区后，先保存未完成的编辑，再点击「本地桥接」→「导入选区」。可以继续优化并导出 ZIP。只有在 Creator 插件内确认导入才会写入工程。
+6. 只保留最后一个发送成功的快照，多个插件共用同一份。关闭插件不会删除快照。工作台可清空选区，已载入画布不受影响。Ctrl+C 停止服务，重启后重新配对。端口占用时检查是否已启动。
+
+## 只读 MCP
+
+使用 Streamable HTTP，地址 http://127.0.0.1:41739/mcp 。只支持 JSON 响应，无 SSE 推送。MCP 和界面配对码相互独立。客户端以 Authorization 请求头发送 Bearer 加一个空格及启动窗口生成的 MCP 密钥。只给受信任的客户端接入，调用工具可能把选区文本与图片提供给该客户端使用的模型。请勿把密钥发到聊天、提交到仓库或写在 URL 中。
+
+也可通过系统凭据管理工具向服务和客户端进程注入同一个随机环境变量 FUI_MCP_TOKEN（建议至少 32 个随机字节）。未提供时每次启动生成临时密钥。使用支持此格式的 Codex 客户端时，以下是手动配置示例，需让客户端进程获得同名环境变量。工作台不会改写配置。
+
+```toml
+[mcp_servers.figma_ui_workbench]
+url = "http://127.0.0.1:41739/mcp"
+bearer_token_env_var = "FUI_MCP_TOKEN"
+```
+
+- figma_get_selection 读取上次发送的名称、版本、时间与节点数。
+- figma_get_layers 使用 offset 和 limit 分页查看层级和坐标，每次最多 100 个。单条文字截取前 1024 字符。多次调用请检查 revision 是否一致。
+- figma_get_preview 获取插件提供的缩略图。如预览不可用，仍可读层级。
+- ui_analyze 统计节点深度、相同 PNG 复用、文字和按钮。不会测量实际帧率。
+- 以上都读取最近发送的 Figma 快照，不读取工作台后续编辑、不控制 Creator、不写文件。
+
+源码测试可运行 node --test tests/bridge.test.js 和 node tests/live-bridge.js。后者模拟 Figma 宿主并实际运行 Chrome、插件 UI 和本机 HTTP 服务；可选设置 FUI_TEST_SDK 指向本地 @modelcontextprotocol/sdk 1.x 包目录以增加真实客户端测试。
 
 ## 编辑导出层级
 
@@ -14,7 +52,7 @@
 
 ## 从链接导入
 
-打开「导入 Figma 链接」，粘贴 Figma 网页版的 design、file 或 proto 链接。使用有文件访问权限的个人访问令牌，仅需 file_content:read。令牌仅用于 Figma API 请求，关闭弹窗清空。带 node-id 的链接直接读取选区，否则选择页面下的顶层图层后导入。成功会替换当前画布，先保存编辑。支持保存为离线设计包。
+打开「导入 Figma 链接」，粘贴 Figma 网页版的 design、file 或 proto 链接。使用有文件访问权限的个人访问令牌，仅需 file_content:read。令牌仅用于 Figma API 请求，关闭弹窗清空。文件链接按页列出，0:1 页面只请求直接子层。大型画框或其他页面链接可勾选「大型画框链接先列子层」。用「展开子层」进入分区或画框，选定具体画框后导入。「返回上层」复用本次打开的目录。连续 120 秒没有进度提示会超时，单次导入仍限 2000 节点、74 MiB 图片。成功会替换当前画布，先保存编辑。支持保存为离线设计包。
 
 链接读取依赖网络、Figma API 配额和切图下载权限。复杂效果可能合并整层，超时或遇到限流可改用小画框或插件方式。测试链接流程使用模拟响应，运行 node --test tests/links.test.js。
 
