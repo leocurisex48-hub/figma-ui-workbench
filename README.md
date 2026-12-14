@@ -74,3 +74,6 @@ bearer_token_env_var = "FUI_MCP_TOKEN"
 仅生成静态布局，文字使用系统字体，字体样式和换行可能不同。透明度、遮罩、圆角、旋转、裁剪和复杂特效等可能导致整组转为 PNG，内部文字和按钮不再可编辑。画布以根节点为边界，预览可能裁掉外溢内容。暂不支持自动布局自适应、事件回调、多语言绑定和 Prefab 布局增量更新。单包限 100 MB，最多 10000 个节点。仅使用自己信任的设计文件。
 
 开发验证依次运行 node build.js、node tests/plugin.js、node tests/browser.js、python tests/verify.py。浏览器测试默认使用 Windows Chrome，可用 CHROME 指定路径。浏览器测试会重新生成本地示例 ZIP。插件测试使用模拟选区，真实 Figma 和 Creator 编辑器还需要手工验收。
+## 本地发布包
+
+在仓库根目录运行 python release.py。版本取自 creator/figma-ui-workbench/package.json，需保留 IslandReward.zip 示例。两个 ZIP 都通过完整性检查后，自动清理根目录中同系列、版本更低且内容符合清单的未跟踪发布包。仅清理时运行 python release.py --prune-only。
