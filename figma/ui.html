@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>body{font:14px/1.6 sans-serif;margin:20px;color:#27243c}button,a{background:#5942cf;color:white;border:0;padding:10px 16px;border-radius:7px;cursor:pointer;text-decoration:none}p{overflow:auto;max-height:72px}</style><b>Figma UI Workbench</b><p id="msg">选中一个画框。使用 [button] 标记按钮，使用 [merge] 合并切图。</p><button id="go">读取选区</button> <a hidden id="save" download="selection.fui.json">保存设计包</a>
+<script>
+go.onclick=()=>{go.disabled=true;save.hidden=true;msg.textContent='正在导出…';parent.postMessage({pluginMessage:'export'},'*')};
+onmessage=e=>{const d=e.data.pluginMessage;if(!d)return;go.disabled=false;if(d.error){msg.textContent=d.error;return}
+msg.textContent=d.root.name+' · '+d.warnings.length+' 个文本或容器转为图片。保存后到工作台打开。';
+URL.revokeObjectURL(save.href);save.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));save.hidden=false};
+</script>
