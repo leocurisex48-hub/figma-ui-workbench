@@ -17,7 +17,7 @@ function disconnect(){
   clearTimeout(timer);el('state').textContent='未连接';update();
 }
 async function call(path,body){
-  const res=await fetch('http://127.0.0.1:41739/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+code},
+  const res=await fetch('http://localhost:41739/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+code},
     body,credentials:'omit',redirect:'error'});
   if(!res.ok)throw Error(({401:'配对码失效，请重新连接',409:'正在接收其他选区',413:'设计包超过 100 MB',400:'设计包无效或超过 10000 层'})[res.status]||'连接失败');
   return res.json();
@@ -41,7 +41,7 @@ async function discover(){
   if(code||!automatic||el('key').value||busy)return;
   const before=epoch;
   try{
-    const r=await fetch('http://127.0.0.1:41739/join',{method:'POST',headers:{'X-Fui-Id':joinId,'X-Fui-Role':'Figma'},redirect:'error'});
+    const r=await fetch('http://localhost:41739/join',{method:'POST',headers:{'X-Fui-Id':joinId,'X-Fui-Role':'Figma'},redirect:'error'});
     if(!r.ok)return;
     const data=await r.json();
     if(epoch!==before||code||el('key').value)return;

@@ -16,7 +16,7 @@ function createBridge({pair=secret(),mcp=secret()}={}){
       res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});
       res.end(obj===undefined?'':JSON.stringify(obj));
     };
-    if(req.headers.host!==host)return send(403);
+    if(req.headers.host!==host&&req.headers.host!=='localhost:'+server.address().port)return send(403);
     if(origin){
       const local=origin==='http://'+host;
       if(!local&&(route==='/mcp'||!['null','https://www.figma.com','https://figma.com'].includes(origin)))return send(403);

@@ -13,7 +13,7 @@
       "none"
     ],
     "devAllowedDomains": [
-      "http://127.0.0.1:41739"
+      "http://localhost:41739"
     ]
   }
 }

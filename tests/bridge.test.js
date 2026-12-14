@@ -19,6 +19,15 @@ test('loopback pairing, 141-layer handoff and read-only MCP',async t=>{
   await post('/approve',{'X-Fui-Code':pending.code,Authorization:'Bearer '+pair});
   assert.equal((await (await post('/join',headers)).json()).pair,pair);
   assert(!(await (await post('/join',headers)).json()).pair);
+  const manifest=require('../figma/manifest.json');
+  assert.deepEqual(manifest.networkAccess.devAllowedDomains,['http://localhost:41739']);
+  const getStatus=host=>new Promise((resolve,reject)=>{
+    require('node:http').get(url+'/status',{headers:{Host:host,Authorization:'Bearer '+pair}},res=>{
+      res.resume();resolve(res.statusCode);
+    }).on('error',reject);
+  });
+  assert.equal(await getStatus('localhost:'+server.address().port),200);
+  assert.equal(await getStatus('localhost.example:'+server.address().port),403);
   const call=(route,token,body,origin='null',method=body?'POST':'GET')=>fetch(url+route,{method,
     headers:{Authorization:'Bearer '+token,...(origin?{Origin:origin}:{})},body:body?JSON.stringify(body):undefined});
   assert.equal((await call('/status','bad')).status,401);
