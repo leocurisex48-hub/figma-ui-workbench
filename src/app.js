@@ -32,7 +32,8 @@ function demo(){
   return {version:1,root:card};
 }
 function show(msg){$('note').textContent=msg}
-async function load(data,isDemo=false){
+async function load(data,isDemo=false,signal){
+  data=unpackEditor(data);
   const seq=++serial, next=validate(data),list=[],images=new Map();
   function walk(n,parent,depth){
     const entry={n,parent,depth};list.push(entry);
@@ -49,16 +50,22 @@ async function load(data,isDemo=false){
     n.skip=depth>0 && n.skip===true;n.button=!!n.button;
     for(const c of n.children)walk(c,entry,depth+1);
   }
+  if(data.original){
+    validate({version:1,root:data.original});
+    walk(data.original,null,0);
+    list.length=0;
+  }
   walk(next,null,0);
   await Promise.all([...images.values()].map(img=>img.decode()));
-  if(seq!==serial)return;
-  root=next;layers=list;zoom=1;
+  if(seq!==serial||signal?.aborted)return;
+  root=next;layers=list;zoom=1;startEditor(data,images);
   $('output').value=safeName(typeof data.output==='string'?data.output:root.name);$('title').textContent=isDemo?'示例 · 海岛签到礼':root.name;
   $('size').textContent=Math.round(root.w)+' × '+Math.round(root.h);
   $('warn').textContent=Array.isArray(data.warnings)?data.warnings.join('\n'):'';
   select(layers[0]);show(isDemo?'已载入内置示例，可直接试导出':'设计包已载入');
 }
-function select(e){
+function select(e,event){
+  e=choose(e,event);
   selected=e;const n=e.n;
   $('nodeName').value=n.name;$('badge').textContent={image:'Sprite',text:'Label',group:'Node'}[n.kind];
   $('btn').checked=n.button;$('omit').checked=n.skip;$('omit').disabled=n===root;
@@ -73,12 +80,13 @@ function refresh(){
   for(const e of layers){
     const n=e.n;e.hidden=n.skip||!!e.parent?.hidden;
     const b=document.createElement('button');b.style.paddingLeft=8+e.depth*14+'px';
-    b.className=e===selected?'on':'';b.style.opacity=e.hidden?.45:1;
+    b.className=picked.has(n)?'on':'';b.style.opacity=e.hidden?.45:1;
     const icon=document.createElement('span');icon.textContent=n.button?'◈':({group:'▾',image:'▧',text:'T'})[n.kind];
-    b.append(icon,n.name);b.title=n.name;b.onclick=()=>select(e);$('tree').append(b);
+    b.append(icon,n.name);b.title=n.name;bindRow(b,e);$('tree').append(b);
     if(!e.hidden){count++;if(e.img){sprites++;unique.add(n.png)}}
   }
-  $('count').textContent=' · '+count;$('stats').textContent=unique.size+' 张图片　'+(sprites-unique.size)+' 次复用';draw();
+  updateTools(count);
+  $('count').textContent=' · '+count;$('stats').textContent=unique.size+' 张图片　'+(sprites-unique.size)+' 次复用'+metrics();draw();
 }
 function draw(){
   if(!root)return;
@@ -104,13 +112,15 @@ function draw(){
       lines.forEach((line,i)=>ctx.fillText(line,n.x+n.w*(n.align||0)/2,n.y+(n.h-n.line*lines.length)*(n.valign||0)/2+(i+.5)*n.line));ctx.restore();
     }
   }
-  const n=selected.n;
-  if(n!==root&&!selected.hidden){ctx.lineWidth=1.5/scale;ctx.strokeStyle='#7952ff';ctx.strokeRect(n.x,n.y,n.w,n.h)}
+  for(const {n,hidden} of layers)if(picked.has(n)&&n!==root&&!hidden){ctx.lineWidth=1.5/scale;ctx.strokeStyle='#7952ff';ctx.strokeRect(n.x,n.y,n.w,n.h)}
 }
 canvas.onclick=event=>{
   const r=canvas.getBoundingClientRect(),x=root.x+event.offsetX*root.w/r.width,y=root.y+event.offsetY*root.h/r.height;
   const hit=layers.findLast(({hidden,n})=>!hidden&&n.x<=x&&x<=n.x+n.w&&n.y<=y&&y<=n.y+n.h);
-  if(hit)select(hit);
+  if(hit){
+    reveal(hit);select(hit,event);
+    $('tree').children[layers.indexOf(hit)].scrollIntoView({block:'nearest'});
+  }
 };
 $('nodeName').oninput=e=>{selected.n.name=e.target.value;refresh()};
 $('copy').oninput=e=>{selected.n.text=e.target.value;draw()};
@@ -134,7 +144,7 @@ window.ondrop=e=>{e.preventDefault();openPack(e.dataTransfer.files[0])};
 $('savePack').onclick=()=>{
   if(!root)return;
   const output=safeName($('output').value);
-  const data={version:1,root,output,warnings:$('warn').textContent.split('\n').filter(Boolean)};
+  const data={...saveTrees(),version:1,output,warnings:$('warn').textContent.split('\n').filter(Boolean)};
   const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
   if(blob.size>100*1024*1024){show('设计包超过 100 MB，请拆分画框');return}
   const a=document.createElement('a');a.download=output+'.fui.json';a.href=URL.createObjectURL(blob);a.click();

@@ -1,11 +1,48 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figma UI Workbench</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#202238;font:14px "Microsoft YaHei",sans-serif;--p:#6045d9}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid #dedee9;border-radius:8px;background:white;padding:9px 15px}button:hover{border-color:var(--p);color:var(--p)}button.primary{background:var(--p);color:white;border-color:transparent}header,footer,.row{display:flex;align-items:center;gap:10px}header,footer{padding:0 22px;background:white}header{height:68px;border-bottom:1px solid #dedee9}strong{font:700 18px Arial;letter-spacing:-.5px}i{font:700 21px Arial;background:var(--p);border-radius:10px;color:white;padding:7px 10px}small,.muted,footer{color:#687086;font-size:12px}.push{margin-left:auto}main{display:grid;grid-template-columns:245px 1fr 286px;height:calc(100vh - 110px);min-height:490px}aside{background:white;overflow:auto;padding:20px 16px;border-inline:1px solid #e4e5ed}h3{margin:0 0 18px;font-size:15px}#tree button{width:100%;text-align:left;border:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:10px 6px;font-size:13px}#tree .on{color:var(--p);background:#efebff}#tree span{color:#8373bc;display:inline-block;width:23px}section{position:relative;overflow:hidden;background:radial-gradient(#dcdfe9 1px,transparent 1px) 0 0/16px 16px}#stage{position:absolute;inset:65px 22px 74px;display:grid;place-items:center}canvas{position:absolute;box-shadow:0 16px 44px #23264a21;cursor:crosshair}#bar{position:absolute;top:16px;left:20px;right:20px}#zoom{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:white;border:1px solid #dddfe9;padding:4px;border-radius:10px}#zoom button{padding:4px 10px;border:none}input:not([type=checkbox]),textarea{width:100%;border:1px solid #dee0e9;padding:9px;border-radius:6px;background:#fafbfc}input{accent-color:var(--p)}label{display:block;margin:15px 0 6px;font-size:13px}hr{border:0;border-top:1px solid #ebebf1;margin:22px 0}p{line-height:1.75}#dims{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}footer{height:42px;border-top:1px solid #dddfe9}dialog{border:none;border-radius:15px;padding:28px;width:510px}dialog::backdrop{background:#11142c66}#note{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#warn{color:#a24e09;white-space:pre-line;max-height:136px;overflow:auto}#badge{color:#5943bb;background:#f0edff;padding:5px 8px;border-radius:6px}@media(max-width:960px){main{grid-template-columns:180px 1fr 225px}header small{display:none}header{padding:0 10px;gap:5px}button{padding:8px}}
+#fromLink{background:#eee9ff;color:#5333c7;border-color:#d6caff}
+#linkDialog input,#frames{width:100%;padding:11px;border:1px solid #dedee9;border-radius:7px;background:white}
+#linkDialog input:focus,#frames:focus{outline:2px solid #927bf7}
+#linkStatus{color:#5542a3;min-height:24px}#linkDialog button:disabled{opacity:.55;cursor:wait}
+@media(max-width:1100px){header small{display:none}header{flex-wrap:wrap;height:auto;padding:12px}header button{font-size:13px}}
+nav{display:flex;gap:7px;padding:8px 18px;background:white;border-bottom:1px solid #e3e4ee;overflow:auto}nav button{padding:6px 11px;font-size:13px;white-space:nowrap}button:disabled{opacity:.4;cursor:default}#optimize{color:var(--p);background:#f4f1ff}
+body{display:flex;flex-direction:column;height:100vh;min-width:780px}
+main{height:auto;flex:1;min-height:400px;grid-template-columns:clamp(190px,20vw,320px) 1fr clamp(300px,26vw,430px)}
+header,footer,nav{flex-shrink:0}
+#right{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+#right h3{margin-bottom:6px}#tree{height:48%;min-height:132px;overflow:auto;margin:10px 0;resize:vertical;flex-shrink:0}
+#props{border-top:1px solid #e5e5ef;padding:14px 6px 20px 0;overflow:auto;min-height:100px}
+#raw{max-height:58vh;overflow:auto}
+#raw button,#tree button{padding-block:7px;font-size:13px;user-select:none}
+#raw button{display:block;background:none;border:none;text-align:left;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#raw button:hover,#tree button:hover,#raw button.on{background:#f2f0fc;color:var(--p)}
+#tree .before{box-shadow:inset 0 2px var(--p)}#tree .after{box-shadow:inset 0 -2px var(--p)}#tree .inside{outline:2px solid var(--p);outline-offset:-2px}
+#details,#stats{white-space:pre-line;font-size:13px;line-height:1.8}#details{max-height:50vh;overflow:auto;overflow-wrap:anywhere}
+#bar{pointer-events:none}#title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:65%}
+#tree button[hidden],#raw button[hidden]{display:none}
+#raw span{display:inline-block;width:20px;color:#8373bc}
+#raw span:hover,#tree span:hover{color:#181251;font-weight:bold}
+#tree button.on,#raw button.on{box-shadow:inset 3px 0 #8465ea}
+#tree .inside{background:#dfd8ff}#right #tree button.before{box-shadow:inset 0 2px var(--p)}#right #tree button.after{box-shadow:inset 0 -2px var(--p)}
+#right small{line-height:1.6}#right h3{margin:0}
 </style>
-<header><i>W</i><strong>Figma UI Workbench</strong><small> /　Creator 2.4.10</small><button class="push" id="guide">使用说明</button><button id="demo">示例</button><button id="openFile">打开设计包</button><button id="savePack">保存设计包</button><button class="primary" id="exportBtn">导出 Prefab ↓</button><input type="file" hidden id="file" accept=".json"></header>
-<main><aside><h3>图层 <small id="count"></small></h3><div id="tree"></div><hr><small>资源统计</small><p id="stats"></p><p class="muted">拖入 .fui.json 文件打开设计包。全部处理在本机完成。</p></aside>
+<header><i>W</i><strong>Figma UI Workbench</strong><small> /　Creator 2.4.10</small><button class="push" id="guide">使用说明</button><button id="demo">示例</button><button id="fromLink">导入 Figma 链接</button><button id="openFile">打开设计包</button><button id="savePack">保存设计包</button><button class="primary" id="exportBtn">导出 Prefab ↓</button><input type="file" hidden id="file" accept=".json"></header>
+<nav><button id="practice">层级练习</button><button id="undo">↶ 撤销</button><button id="redo">↷ 重做</button><button id="group">新建分组</button><button id="lift">解除分组</button><button id="merge">合并切图</button><button id="optimize">智能优化</button><button id="restore" class="push">还原原稿</button></nav>
+<main><aside><h3>原始图层 <small id="rawCount"></small></h3><div id="raw"></div><hr><small>资源统计</small><p id="stats"></p><p class="muted">拖入 .fui.json 文件打开设计包。也可从 Figma 链接读取画框。</p></aside>
 <section><div class="row" id="bar"><b id="title"></b><small id="size" class="push"></small></div><div id="stage"><canvas id="view"></canvas></div><div class="row" id="zoom"><button id="minus">−</button><small id="ratio"></small><button id="plus">＋</button><button id="fit">适应</button></div></section>
-<aside><div class="row"><b>图层属性</b><small id="badge" class="push"></small></div><label>节点名称</label><input id="nodeName"><div id="dims" class="muted"></div><div id="textBox"><label>显示文案</label><textarea rows="2" id="copy"></textarea><label>字号</label><input id="font" type="number" min="1" max="512"></div><label><input type="checkbox" id="btn"> 添加 Button 组件</label><label><input type="checkbox" id="omit"> 排除本层及子层</label><hr><b>导出设置</b><label>Prefab 文件名</label><input id="output"><p class="muted">ZIP 包含 Prefab、PNG 和配套 .meta。每次生成新 UUID，请解压到新的 assets 子目录。</p><p id="warn" class="muted"></p></aside></main>
-<footer><span id="note" role="status"></span><span class="push">●　离线模式　 /　v0.1</span></footer>
-<dialog id="help"><h3>从 Figma 到 Creator</h3><p>1. 在 Figma 桌面端的插件开发菜单导入 figma/manifest.json。选中一个画框，运行插件并保存设计包。</p><p>2. 打开 .fui.json，点击画布或图层修改名称、文字和按钮。复杂图层会合并成 PNG。选择保存设计包可保留修改。</p><p>3. 导出 ZIP，解压后把整个目录放入测试工程的 assets，保留所有 .meta。待资源导入后将 Prefab 拖入 Canvas。按钮回调需自行绑定。</p><button onclick="this.parentElement.close()">知道了</button></dialog>
+<aside id="right"><h3>导出层级 <small id="count"></small></h3><small>Ctrl 多选 · Shift 连选 · 拖到中间嵌套，上下边缘排序</small><div id="tree"></div><div id="props"><div class="row"><b>图层属性</b><small id="badge" class="push"></small></div><label>节点名称</label><input id="nodeName"><div id="dims" class="muted"></div><div id="textBox"><label>显示文案</label><textarea rows="2" id="copy"></textarea><label>字号</label><input id="font" type="number" min="1" max="512"></div><label><input type="checkbox" id="btn"> 添加 Button 组件</label><label><input type="checkbox" id="omit"> 排除本层及子层</label><hr><b>导出设置</b><label>Prefab 文件名</label><input id="output"><p class="muted">ZIP 包含 Prefab、PNG 和配套 .meta。每次生成新 UUID，请解压到新的 assets 子目录。</p><p id="warn" class="muted"></p></div></aside></main>
+<dialog id="plan"><h3 id="planTitle"></h3><p id="details"></p><div class="row"><button id="cancelPlan" class="push">取消</button><button id="applyPlan" class="primary">确认应用</button></div></dialog><footer><span id="note" role="status"></span><span class="push">●　本地工作台　 /　v0.3</span></footer>
+<dialog id="linkDialog" aria-labelledby="linkTitle">
+<h3 id="linkTitle">导入 Figma 链接</h3>
+<p class="muted">在 Figma 网页端选中画框，复制选区链接。也可以粘贴整个文件的链接，再选择图层。导入前请先保存当前编辑。</p>
+<label for="designLink">文件或画框链接</label>
+<input type="url" id="designLink" placeholder="https://www.figma.com/design/…?node-id=12-34" autocomplete="off" spellcheck="false">
+<label for="figKey">个人访问令牌　<a href="https://developers.figma.com/docs/rest-api/personal-access-tokens/" rel="noreferrer" target="_blank">获取说明 ↗</a></label>
+<input type="password" id="figKey" autocomplete="off" placeholder="需要 file_content:read 权限">
+<p class="muted">仅发送给 api.figma.com，不保存到文件。关闭窗口后清空。请勿把令牌写在链接里。</p>
+<div hidden id="chooseFrame"><label for="frames">页面与图层</label><select id="frames"></select></div>
+<p id="linkStatus" role="status"></p>
+<div class="row"><button class="push" id="closeLink">取消</button><button class="primary" id="readLink">读取链接</button></div></dialog>
+<dialog id="help"><h3>从 Figma 到 Creator</h3><p>1. 点击「导入 Figma 链接」，粘贴网页端文件或选区链接并输入只读令牌。也可以在 Figma 桌面端的插件开发菜单导入 figma/manifest.json。选中一个画框，运行插件并保存设计包。</p><p>2. 链接导入完成后，或打开 .fui.json 后，点击画布或图层修改名称、文字和按钮。复杂图层会合并成 PNG。选择保存设计包可保留修改。</p><p>3. 右侧可拖拽排序或改变父层。按 Ctrl 或 Shift 多选连续静态图合并切图。智能优化先列候选，确认后才移除容器。左侧原稿只读。用「层级练习」试操作，请先保存当前编辑。</p><p>4. 导出 ZIP，解压后把整个目录放入测试工程的 assets，保留所有 .meta。待资源导入后将 Prefab 拖入 Canvas。按钮回调需自行绑定。</p><button onclick="this.parentElement.close()">知道了</button></dialog>
 <script>/*CORE*/</script><script>/*APP*/</script></html>
