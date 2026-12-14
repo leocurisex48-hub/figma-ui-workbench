@@ -61,6 +61,12 @@ fs.writeFileSync(page,fs.readFileSync('Workbench.html','utf8').replace('</html>'
     $('lift').click();check(layers.length===12,'ungroup');
     rows[7].click();rows[8].dispatchEvent(new MouseEvent('click',{ctrlKey:true}));$('merge').click();
     check(!$('plan').open&&layers.length===12,'protected text');
+    const huge=demo();
+    huge.root.children=Array.from({length:9999},(_,i)=>({...huge.root.children[1],name:'Layer'+i}));
+    await load(huge);
+    check(layers.length===10000&&rows.length===10000,'large selection');
+    const first=rows[0];rows[9999].click();
+    check(rows[0]===first&&selected.n.name==='Layer9998','reuse rows');
     const panel={id:'4:5',name:'LinkPanel',type:'FRAME',absoluteBoundingBox:{x:12,y:12,width:300,height:200},children:[]};
     const pageNode={id:'0:1',type:'CANVAS',name:'Page',children:[panel]};
     window.fetch=async url=>{
@@ -97,5 +103,5 @@ const r=spawnSync(process.env.CHROME||'C:/Program Files/Google/Chrome/Applicatio
 const m=r.stdout?.match(/<body>OK:([A-Za-z0-9+/=]+)/);
 if(!m)throw Error(r.stdout?.split('<body>')[1]?.slice(0,450)||r.error||r.stderr.slice(-300));
 fs.writeFileSync('IslandReward.zip',Buffer.from(m[1],'base64'));
-console.log('141-layer editor, merge, history, drag, optimization, preview, export, reimport, edit, exclusions and deduplication passed');
+console.log('10000-node tree, 141-layer editor, merge, history, drag, optimization, preview, export, reimport, edit, exclusions and deduplication passed');
 if(path.dirname(dir)===os.tmpdir()&&path.basename(dir).startsWith('fui-test-'))fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});

@@ -9,7 +9,7 @@ function validate(data){
   if(!data||data.version!==1)throw Error('请选择插件生成的 .fui.json 文件');
   let count=0;
   function visit(n,depth){
-    if(++count>2000||depth>80)throw Error('层级过深或节点超过 2000 个，请拆分画框');
+    if(++count>10000||depth>80)throw Error('层级过深或节点超过 10000 个，请拆分画框');
     if(!n||typeof n.name!=='string'||!Array.isArray(n.children)||
       !['image','fill','group','text'].includes(n.kind)||
       ![n.x,n.y,n.w,n.h].every(v=>Number.isFinite(v)&&Math.abs(v)<1e7)||n.w<=0||n.h<=0)throw Error('图层数据或尺寸无效');
@@ -21,13 +21,17 @@ function validate(data){
   visit(data.root,0);
   return data.root;
 }
-function pack(root,output){
+function pack(root,output,onSprite){
   const folder=safeName(output), files={}, images=new Map(), objects=[];
   const ref=i=>({__id__:i}), asset=id=>({__uuid__:id});
   const add=o=>ref(objects.push(o)-1);
   function write(file,val){files[folder+'/'+file]=val instanceof Uint8Array?val:encoder.encode(JSON.stringify(val,null,2))}
   function sprite(n){
-    if(images.has(n.png))return images.get(n.png);
+    if(images.has(n.png)){
+      const cached=images.get(n.png);
+      if(onSprite)onSprite(n,cached);
+      return cached.frame;
+    }
     const bytes=Uint8Array.from(atob(n.png),c=>c.charCodeAt(0)), view=new DataView(bytes.buffer);
     const width=view.getUint32(16),height=view.getUint32(20);
     const name=String(images.size+1).padStart(3,'0')+'_'+safeName(n.name);
@@ -39,7 +43,9 @@ function pack(root,output){
       rawTextureUuid:texture,trimType:'none',trimThreshold:1,rotated:false,offsetX:0,offsetY:0,
       trimX:0,trimY:0,width,height,rawWidth:width,rawHeight:height,borderTop:0,borderBottom:0,
       borderLeft:0,borderRight:0,subMetas:{}}}});
-    images.set(n.png,frame);
+    const record={name,texture,frame,width,height};
+    images.set(n.png,record);
+    if(onSprite)onSprite(n,record);
     return frame;
   }
   add({__type__:'cc.Prefab',_name:folder,_objFlags:0,_native:'',data:ref(1),optimizationPolicy:0,asyncLoadAssets:false,readonly:false});

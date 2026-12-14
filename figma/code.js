@@ -1,10 +1,10 @@
 // Figma plugin sandbox. Coordinates are absolute in the source document.
 figma.showUI(__html__, {width:380,height:430});
 async function collect(node, warnings, budget) {
-  if(--budget.remaining<0)throw Error('选区超过 2000 层，请选择较小的画框');
+  if(--budget.remaining<0)throw Error('选区超过 10000 层，请选择较小的画框');
   const b = node.absoluteBoundingBox;
   if (!b || b.width<=0 || b.height<=0) throw Error('无法读取尺寸：'+node.name);
-  const base = {name:node.name,x:b.x,y:b.y,w:b.width,h:b.height,children:[],
+  const base = {fid:node.id,name:node.name,x:b.x,y:b.y,w:b.width,h:b.height,children:[],
     button:/\[button\]/i.test(node.name)};
   const flat = /\[merge\]/i.test(node.name);
   const m=node.absoluteTransform;
@@ -34,7 +34,7 @@ async function collect(node, warnings, budget) {
       base.kind='group';
       if(solid){
         const c=paints[0].color;
-        base.children.push({name:'Background',kind:'fill',children:[],x:b.x,y:b.y,w:b.width,h:b.height,
+        base.children.push({fid:node.id+'#fill',name:'Background',kind:'fill',children:[],x:b.x,y:b.y,w:b.width,h:b.height,
           rgba:[c.r,c.g,c.b,paints[0].opacity===undefined?1:paints[0].opacity]});
       }
       for(const child of node.children) if(child.visible) base.children.push(await collect(child,warnings,budget));
@@ -42,9 +42,13 @@ async function collect(node, warnings, budget) {
     }
   }
   if('children' in node||node.type==='TEXT') warnings.push(node.name+' 已合并为 PNG');
-  const bytes=await node.exportAsync({format:'PNG',constraint:{type:'SCALE',value:1}});
+  const image=Object.assign(base,{kind:'image'});
+  budget.jobs.push(async()=>{
+    const bytes=await node.exportAsync({format:'PNG',constraint:{type:'SCALE',value:1}});
+    image.png=figma.base64Encode(bytes);
+  });
   const r=node.absoluteRenderBounds||b;
-  return Object.assign(base,{kind:'image',x:r.x,y:r.y,w:r.width,h:r.height,png:figma.base64Encode(bytes)});
+  return Object.assign(base,{kind:'image',x:r.x,y:r.y,w:r.width,h:r.height});
 }
 if(typeof figma.on==='function')figma.on('selectionchange',()=>{
   figma.ui.postMessage({changed:true,count:figma.currentPage.selection.length});
@@ -54,7 +58,17 @@ figma.ui.onmessage=async mode=>{
     const selection=figma.currentPage.selection;
     if(selection.length!==1)throw Error('请先选中一个画框或图层');
     const warnings=[];
-    const root=await collect(selection[0],warnings,{remaining:2000});
+    const budget={remaining:10000,jobs:[]};
+    const root=await collect(selection[0],warnings,budget);
+    root.designSource='plugin:'+(figma.root?figma.root.name:'')+':'+selection[0].id;
+    let cursor=0,done=0;
+    async function worker(){
+      while(cursor<budget.jobs.length){
+        const job=budget.jobs[cursor++];await job();
+        if(++done%20===0)figma.ui.postMessage({progress:done,total:budget.jobs.length});
+      }
+    }
+    await Promise.all([worker(),worker(),worker(),worker()]);
     const data={version:1,root,warnings};
     if(mode==='bridge'){
       try{

@@ -34,7 +34,7 @@ function rpc(message,current){
   if(method==='initialize'){
     const version=params?.protocolVersion;
     return ok({protocolVersion:['2025-03-26','2025-06-18','2025-11-25'].includes(version)?version:'2025-06-18',
-      capabilities:{tools:{}},serverInfo:{name:'figma-ui-workbench',version:'0.6.0'}});
+      capabilities:{tools:{}},serverInfo:{name:'figma-ui-workbench',version:'0.7.0'}});
   }
   if(method==='ping')return ok({});
   if(method==='tools/list')return ok({tools});

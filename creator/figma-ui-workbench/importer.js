@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('fs'),path=require('path'),http=require('http');
+const sync=require('./sync');
 const {pack,validate,safeName}=require('./core');
 function request(pair,route,port=41739){
   return new Promise((resolve,reject)=>{
@@ -30,7 +31,7 @@ function segment(s){
   if(typeof s!=='string'||!s||s!==safeName(s)||s.startsWith('.')||/[\\/:]/.test(s))throw Error('目录或名称无效，请使用不超过 64 字符的普通名称');
   return s;
 }
-function writeNew(project,folder,name,snapshot,revision,fillPng){
+function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token){
   if(!Number.isInteger(revision)||snapshot.bridgeRevision!==revision)throw Error('选区已更新，请刷新后再导入');
   const root=validate(snapshot);
   function prepare(n){
@@ -52,13 +53,27 @@ function writeNew(project,folder,name,snapshot,revision,fillPng){
   }
   check(dir);
   prepare(root);
-  const files=pack(root,name);
+
   for(const part of parts){
     dir=path.join(dir,part);
-    if(!fs.existsSync(dir))fs.mkdirSync(dir);
+    if(mode==='new'&&!fs.existsSync(dir))fs.mkdirSync(dir);
     check(dir);
   }
   const target=path.join(dir,name);
+  const url=['db://assets',...parts,name,name+'.prefab'].join('/');
+  const index=sync.indexPath(base,target);
+  if(mode!=='new'){
+    if(!['preview','apply'].includes(mode)||mode==='apply'&&!token)throw Error('请先预览变更');
+    check(target);
+    const plan=sync.update(target,index,root,mode==='apply'?token:null);
+    return {...plan,url,images:plan.names.length};
+  }
+  const links=new Map();
+  const files=pack(root,name,(n,r)=>{
+    if(!links.has(r.name))links.set(r.name,{...r,ids:[]});
+    links.get(r.name).ids.push(n.fid||null);
+  });
+  if(fs.existsSync(index))throw Error('已存在历史映射，请更换名称');
   if(fs.existsSync(target)||fs.existsSync(target+'.meta'))throw Error('同名目录已存在，请更换名称。未覆盖原资源');
   // Stage outside assets. Only a complete folder is presented to AssetDB.
   const stage=fs.mkdtempSync(path.join(base,'.fui-stage-'));
@@ -72,14 +87,14 @@ function writeNew(project,folder,name,snapshot,revision,fillPng){
       fs.writeFileSync(file,Buffer.from(bytes),{flag:'wx'});written.push(file);
     }
     if(fs.existsSync(target)||fs.existsSync(target+'.meta'))throw Error('目标目录发生变化，请重试');
-    fs.renameSync(stage,target);
+    fs.writeFileSync(index,JSON.stringify(sync.record(root,files,name,links)),{flag:'wx'});
+    try{fs.renameSync(stage,target)}catch(error){fs.unlinkSync(index);throw error}
   }catch(error){
     for(const f of written)if(fs.existsSync(f))fs.unlinkSync(f);
     const tex=path.join(stage,'textures');
     if(fs.existsSync(tex))fs.rmdirSync(tex);
     fs.rmdirSync(stage);throw error;
   }
-  const url=['db://assets',...parts,name,name+'.prefab'].join('/');
   return {url,images:written.filter(f=>f.endsWith('.png')).length};
 }
 module.exports={request,writeNew};

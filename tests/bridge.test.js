@@ -9,6 +9,16 @@ test('loopback pairing, 141-layer handoff and read-only MCP',async t=>{
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(()=>server.close());
   const url='http://127.0.0.1:'+server.address().port;
+  const post=(route,headers)=>fetch(url+route,{method:'POST',headers});
+  assert.equal((await post('/local-session',{'X-Fui-Local':'1',Origin:'null'})).status,403);
+  assert.equal((await (await post('/local-session',{'X-Fui-Local':'1',Origin:url})).json()).pair,pair);
+  const headers={'X-Fui-Id':'a'.repeat(48),'X-Fui-Role':'Creator'};
+  const pending=await (await post('/join',headers)).json();
+  assert(!pending.pair&&pending.code);
+  assert.equal((await post('/approve',{'X-Fui-Code':pending.code})).status,401);
+  await post('/approve',{'X-Fui-Code':pending.code,Authorization:'Bearer '+pair});
+  assert.equal((await (await post('/join',headers)).json()).pair,pair);
+  assert(!(await (await post('/join',headers)).json()).pair);
   const call=(route,token,body,origin='null',method=body?'POST':'GET')=>fetch(url+route,{method,
     headers:{Authorization:'Bearer '+token,...(origin?{Origin:origin}:{})},body:body?JSON.stringify(body):undefined});
   assert.equal((await call('/status','bad')).status,401);
@@ -21,7 +31,7 @@ test('loopback pairing, 141-layer handoff and read-only MCP',async t=>{
   assert.equal((await (await call('/selection',pair)).json()).root.children.length,140);
   const rpc=async(method,params={})=>(await call('/mcp',mcp,{jsonrpc:'2.0',id:1,method,params},'')).json();
   const tool=async(name,args={})=>(await rpc('tools/call',{name,arguments:args})).result;
-  assert.equal((await rpc('initialize')).result.serverInfo.version,'0.6.0');
+  assert.equal((await rpc('initialize')).result.serverInfo.version,'0.7.0');
   assert.equal((await rpc('tools/list')).result.tools.length,4);
   assert.equal(JSON.parse((await tool('figma_get_selection')).content[0].text).nodes,141);
   assert.equal(JSON.parse((await tool('figma_get_layers',{offset:139})).content[0].text).layers.length,2);

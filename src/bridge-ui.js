@@ -4,7 +4,7 @@
     clear=$('bridgeClear'),receive=$('bridgeLoad'),entry=$('bridgeBtn');
   let pair='',timer,revision=0,controller;
   function stop(){
-    clearTimeout(timer);controller?.abort();pair='';key.value='';key.disabled=false;
+    $('requests').hidden=true;clearTimeout(timer);controller?.abort();pair='';key.value='';key.disabled=false;
     $('sendCreator').disabled=true;$('sentState').textContent='';receive.disabled=clear.disabled=true;connect.textContent='连接';entry.textContent='本地桥接';state.textContent='未连接';
   }
   async function request(route,method='GET',body){
@@ -23,7 +23,8 @@
       receive.disabled=!current;clear.disabled=!current&&!optimized;
       $('sendCreator').disabled=!root;
       state.textContent=current?current.name+' · '+current.nodes+' 层 · 第 '+current.revision+' 次更新':'已连接，等待插件发送选区';
-      timer=setTimeout(poll,2500);
+      if(controller===session)await approvals();
+      if(controller===session&&!session.signal.aborted)timer=setTimeout(poll,2500);
     }catch(e){
       if(session.signal.aborted)return;
       stop();state.textContent=e instanceof TypeError?'无法连接。请检查桥接服务，并允许浏览器访问本地网络。':e.message;
@@ -61,4 +62,25 @@
       revision=data.bridgeRevision;modal.close();show('已导入桥接选区 · '+layers.length+' 层');
     }catch(e){if(!session.signal.aborted)state.textContent=e.message}
   };
+
+  async function approvals(code){
+    const session=controller;
+    const res=await fetch('http://127.0.0.1:41739/approve',{method:'POST',redirect:'error',
+      headers:{Authorization:'Bearer '+pair,...(code?{'X-Fui-Code':code}:{})},signal:session.signal});
+    if(!res.ok)return;
+    const list=await res.json(),box=$('requests');
+    if(session!==controller)return;
+    box.hidden=!list.length;box.replaceChildren('只允许与你的插件显示相同的短码　');
+    for(const item of list){
+      const b=document.createElement('button');
+      b.textContent='允许 '+item.role+' · '+item.code;
+      b.onclick=()=>approvals(item.code).catch(()=>show('请求已过期，请重试'));
+      box.append(b);
+    }
+  }
+  if(location.origin==='http://127.0.0.1:41739'){
+    fetch('/local-session',{method:'POST',headers:{'X-Fui-Local':'1'},redirect:'error'})
+      .then(r=>r.json()).then(d=>{if(!pair&&d.pair){key.value=d.pair;connect.click()}})
+      .catch(()=>show('请手动连接本地桥接'));
+  }
 }

@@ -20,16 +20,21 @@ const {once}=require('node:events');
         const ui=id=>frame.contentDocument.getElementById(id);
         window.onmessage=e=>{
           if(e.data.pluginMessage!=='bridge')return;
-          const sample=demo();sample.root.name='BridgePanel';sample.preview=sample.root.children[0].png;
+          const sample=demo();sample.root.name='BridgePanel';sample.root.designSource='test:1';sample.root.children.forEach((n,i)=>n.fid='n'+i);sample.preview=sample.root.children[0].png;
           frame.contentWindow.postMessage({pluginMessage:sample},'*');
         };
-        ui('key').value='PAIR_CODE';
-        await ui('connect').onclick();
+        $('bridgeKey').value='PAIR_CODE';await $('bridgeConnect').onclick();
+        for(let i=0;i<120&&!$('requests').querySelector('button');i++)await new Promise(r=>setTimeout(r,50));
+        const allow=$('requests').querySelector('button');
+        if(!allow||!ui('state').textContent.includes(allow.textContent.split(' · ')[1]))throw Error('no matching code');
+        await allow.onclick();
+        for(let i=0;i<120&&ui('send').disabled;i++)await new Promise(r=>setTimeout(r,50));
         if(ui('send').disabled)throw Error(ui('state').textContent);
         ui('send').click();
         for(let i=0;i<100&&ui('send').disabled;i++)await new Promise(r=>setTimeout(r,25));
         if(!ui('msg').textContent.includes('已发送'))throw Error(ui('msg').textContent);
-        $('bridgeBtn').click();$('bridgeKey').value='PAIR_CODE';await $('bridgeConnect').onclick();
+        $('bridgeBtn').click();
+        for(let i=0;i<100&&$('bridgeLoad').disabled;i++)await new Promise(r=>setTimeout(r,50));
         if($('bridgeLoad').disabled)throw Error($('bridgeState').textContent);
         await $('bridgeLoad').onclick();
         if(root.name!=='BridgePanel'||layers.length!==7)throw Error('snapshot mismatch');
@@ -44,7 +49,7 @@ const {once}=require('node:events');
     const file=path.join(dir,'test.html');
     fs.writeFileSync(file,page.replace('</html>',()=>'<script>'+script+'</script></html>'));
     const {stdout}=await promisify(execFile)(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',
-      ['--headless','--disable-gpu','--user-data-dir='+dir,'--virtual-time-budget=8000','--dump-dom',require('node:url').pathToFileURL(file).href],
+      ['--headless','--disable-gpu','--user-data-dir='+dir,'--virtual-time-budget=21000','--dump-dom',require('node:url').pathToFileURL(file).href],
       {timeout:25000,windowsHide:true,maxBuffer:8000000});
     if(!stdout.includes('<body>BRIDGE_OK'))throw Error(stdout.match(/<body>BRIDGE_FAIL ([^<]+)/)?.[1]||'browser timeout');
     console.log('Chrome plugin UI → loopback → Workbench passed');
@@ -66,6 +71,21 @@ const {once}=require('node:events');
     assert.throws(()=>write('assets/FigmaImport',info.optimized.revision));
     assert.equal(fs.readFileSync(prefab,'utf8'),original);
     console.log('Creator optimized import, path, revision and overwrite checks passed');
+    const sync=(token)=>importer.writeNew(dir,'assets/FigmaImport','Demo',data,info.optimized.revision,null,token?'apply':'preview',token);
+    const tex=path.join(dir,'assets/FigmaImport/Demo/textures/001_Card.png');
+    const meta=fs.readFileSync(tex+'.meta');
+    assert.equal(sync().unchanged,2);
+    const img=data.root.children[0],old=img.png;
+    img.png=Buffer.concat([Buffer.from(old,'base64'),Buffer.from('changed')]).toString('base64');
+    const plan=sync();assert.equal(plan.images,1);
+    assert.throws(()=>sync('stale'));
+    sync(plan.token);
+    assert.equal(sync().images,0);
+    assert(meta.equals(fs.readFileSync(tex+'.meta')));
+    assert.equal(fs.readFileSync(prefab,'utf8'),original);
+    fs.writeFileSync(tex,'edited');
+    assert.throws(()=>sync(),/本机修改/);
+    console.log('Incremental PNG, UUID and local conflict protection passed');
     if(process.env.FUI_TEST_SDK){
       const sdk=process.env.FUI_TEST_SDK+'/dist/cjs/client/';
       const {Client}=require(sdk+'index.js'),{StreamableHTTPClientTransport}=require(sdk+'streamableHttp.js');

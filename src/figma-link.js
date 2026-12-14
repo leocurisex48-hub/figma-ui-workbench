@@ -26,10 +26,10 @@ function convertTree(source){
   const images=[],warnings=[];
   let count=0;
   function visit(n,depth){
-    if(++count>2000||depth>80)throw Error('图层过多，请选择更小的画框');
+    if(++count>10000||depth>80)throw Error('图层过多，请选择更小的画框');
     const b=n.absoluteBoundingBox||n.absoluteRenderBounds;
     if(!b)throw Error('无法获取图层边界：'+n.name);
-    const item={name:n.name,x:b.x,y:b.y,w:b.width,h:b.height,children:[],button:/\[button\]/i.test(n.name)};
+    const item={fid:n.id,name:n.name,x:b.x,y:b.y,w:b.width,h:b.height,children:[],button:/\[button\]/i.test(n.name)};
     const visible=v=>v.visible!==false;
     const fills=(n.fills||[]).filter(visible);
     const solid=fills.length===1&&fills[0].type==='SOLID'?fills[0]:null;
@@ -52,7 +52,7 @@ function convertTree(source){
     if(plain&&kids&&!clipped&&!kids.some(c=>c.isMask)&&!n.cornerRadius&&!n.rectangleCornerRadii?.some(Boolean)&&
         !n.itemReverseZIndex&&(n.opacity??1)===1&&(!fills.length||solid)){
       item.kind='group';
-      if(solid)item.children.push({...item,name:'Background',kind:'fill',button:false,children:[],rgba});
+      if(solid)item.children.push({...item,fid:n.id+'#fill',name:'Background',kind:'fill',button:false,children:[],rgba});
       for(const child of kids)item.children.push(visit(child,depth+1));
       return item;
     }
@@ -85,6 +85,7 @@ async function readDesign(key,id,token,signal,status,browse=false){
   }
   if(node.type==='DOCUMENT')return {pages:node.children};
   const {root,warnings,images}=convertTree(node);
+  root.designSource='api:'+key+':'+node.id;
   let total=0,done=0;
   for(let i=0;i<images.length;i+=40){
     const batch=images.slice(i,i+40);

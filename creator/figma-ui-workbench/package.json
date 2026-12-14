@@ -1,6 +1,6 @@
 {
   "name": "figma-ui-workbench",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "从本地 Figma UI Workbench 导入界面",
   "main": "main.js",
   "main-menu": {

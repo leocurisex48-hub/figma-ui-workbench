@@ -1,0 +1,2 @@
+Start-Bridge.command text eol=lf
+Start-Bridge.cmd text eol=crlf

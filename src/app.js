@@ -43,7 +43,7 @@ async function load(data,isDemo=false,signal){
     }
     if(n.kind==='image'){
       if(!images.has(n.png)){
-        const img=new Image();img.src='data:image/png;base64,'+n.png;images.set(n.png,img);
+        images.set(n.png,new Image());
       }
       entry.img=images.get(n.png);
     }
@@ -56,7 +56,17 @@ async function load(data,isDemo=false,signal){
     list.length=0;
   }
   walk(next,null,0);
-  await Promise.all([...images.values()].map(img=>img.decode()));
+  const pending=images.entries();
+  let decoded=0;
+  async function decode(){
+    for(const [png,img] of pending){
+      if(seq!==serial||signal?.aborted)return;
+      img.src='data:image/png;base64,'+png;
+      await img.decode();
+      if(++decoded%32===0)show('解码图片 '+decoded+' / '+images.size);
+    }
+  }
+  await Promise.all(Array.from({length:6},decode));
   if(seq!==serial||signal?.aborted)return;
   root=next;layers=list;zoom=1;startEditor(data,images);
   $('output').value=safeName(typeof data.output==='string'?data.output:root.name);$('title').textContent=isDemo?'示例 · 海岛签到礼':root.name;
@@ -76,13 +86,22 @@ function select(e,event){
   refresh();
 }
 function refresh(){
-  $('tree').replaceChildren();const unique=new Set();let sprites=0,count=0;
+  const tree=$('tree');
+  const reuse=tree.childElementCount===layers.length&&layers.every((e,i)=>e.row===tree.children[i]);
+  if(!reuse)tree.replaceChildren();
+  const unique=new Set();let sprites=0,count=0;
   for(const e of layers){
     const n=e.n;e.hidden=n.skip||!!e.parent?.hidden;
-    const b=document.createElement('button');b.style.paddingLeft=8+e.depth*14+'px';
+    const b=reuse?e.row:document.createElement('button');b.style.paddingLeft=8+e.depth*14+'px';
     b.className=picked.has(n)?'on':'';b.style.opacity=e.hidden?.45:1;
+    if(reuse){
+      e.collapsed=!!e.parent&&(e.parent.collapsed||folded.has(e.parent.n));b.hidden=e.collapsed;
+      b.lastChild.textContent=b.title=n.name;
+      b.firstChild.textContent=n.children.length?(folded.has(n)?'▸':'▾'):n.button?'◈':n.kind==='text'?'T':'▧';
+    }else{
     const icon=document.createElement('span');icon.textContent=n.button?'◈':({group:'▾',image:'▧',text:'T'})[n.kind];
-    b.append(icon,n.name);b.title=n.name;bindRow(b,e);$('tree').append(b);
+    b.append(icon,n.name);b.title=n.name;bindRow(b,e);tree.append(b);e.row=b;
+    }
     if(!e.hidden){count++;if(e.img){sprites++;unique.add(n.png)}}
   }
   updateTools(count);

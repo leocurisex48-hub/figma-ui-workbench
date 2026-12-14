@@ -229,7 +229,8 @@ $('merge').onclick=()=>{
       const png=c.toDataURL('image/png').split(',')[1];
       if(!png)throw Error('图片生成失败');
       cache.set(png,c);
-      const merged={...box,kind:'image',name:nodes[0].name+'_merged',png,children:[],
+      const stable=pics.map(n=>n.fid);
+      const merged={...box,fid:stable.every(Boolean)?'merged:'+JSON.stringify(stable):undefined,kind:'image',name:nodes[0].name+'_merged',png,children:[],
         sources:parts.flatMap(n=>n.sources||[n.sourceId]).filter(Number.isInteger)};
       list.splice(start,nodes.length,merged);return merged;
     });

@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8">
 <style>body{font:14px/1.6 sans-serif;margin:18px;color:#27243c}button,a,input{border:1px solid #ddd;padding:9px;border-radius:7px;text-decoration:none;font:inherit}button,a{cursor:pointer;color:#5642bd;background:white}#send,#connect{background:#5942cf;color:white}button:disabled{opacity:.4}p{overflow:auto;max-height:68px}small{color:#69657e}input{width:205px}hr{border:0;border-top:1px solid #eee;margin:20px 0}</style>
-<b>Figma UI Workbench · 0.6</b><p><input id="key" type="password" autocomplete="off" placeholder="启动窗口中的配对码"> <button id="connect">连接</button></p>
+<b>Figma UI Workbench · 0.7</b><p><input id="key" type="password" autocomplete="off" placeholder="启动窗口中的配对码"> <button id="connect">连接</button></p>
 <p id="state">未连接 · 请先运行 Start-Bridge.cmd</p>
 <button id="send" disabled>发送当前选区</button> <label><input style="width:auto" type="checkbox" id="auto" disabled> 切换选区自动发送</label>
 <p id="msg">选中一个画框。使用 [button] 标记按钮，使用 [merge] 合并切图。</p>
@@ -19,22 +19,37 @@ function disconnect(){
 async function call(path,body){
   const res=await fetch('http://127.0.0.1:41739/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+code},
     body,credentials:'omit',redirect:'error'});
-  if(!res.ok)throw Error(({401:'配对码失效，请重新连接',409:'正在接收其他选区',413:'设计包超过 100 MB',400:'设计包无效或超过 2000 层'})[res.status]||'连接失败');
+  if(!res.ok)throw Error(({401:'配对码失效，请重新连接',409:'正在接收其他选区',413:'设计包超过 100 MB',400:'设计包无效或超过 10000 层'})[res.status]||'连接失败');
   return res.json();
 }
 setInterval(async()=>{
   if(!code||busy||el('connect').disabled)return;
   const id=epoch;
-  try{await call('status')}catch(e){if(id===epoch){disconnect();el('state').textContent='连接中断，请检查桥接服务并重新配对'}}
+  try{await call('status')}catch(e){if(id===epoch){disconnect();automatic=true;el('state').textContent='连接中断，正在重新发现'}}
 },8000);
 el('connect').onclick=async()=>{
-  if(code)return disconnect();
+  if(code){automatic=false;return disconnect()}
   code=el('key').value.trim();if(!code)return;
   const id=++epoch;el('connect').disabled=true;
   try{await call('status');el('state').textContent='● 已连接 · 仅本机';el('key').value=''}
   catch(e){if(id===epoch){disconnect();el('state').textContent=e.message+' · 检查本地服务与网络权限'}}
   finally{el('connect').disabled=false;update()}
 };
+const joinId=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
+let automatic=true;
+async function discover(){
+  if(code||!automatic||el('key').value||busy)return;
+  const before=epoch;
+  try{
+    const r=await fetch('http://127.0.0.1:41739/join',{method:'POST',headers:{'X-Fui-Id':joinId,'X-Fui-Role':'Figma'},redirect:'error'});
+    if(!r.ok)return;
+    const data=await r.json();
+    if(epoch!==before||code||el('key').value)return;
+    if(data.pair){el('key').value=data.pair;await el('connect').onclick()}
+    else el('state').textContent='请在工作台允许 Figma · '+data.code;
+  }catch(e){if(!code&&automatic)el('state').textContent='等待本机桥接启动…'}
+}
+setInterval(discover,3000);setTimeout(discover,700);
 let job;
 function run(type){
   if(busy||type==='bridge'&&!code)return;
@@ -49,6 +64,7 @@ function schedule(){
 onmessage=async e=>{
   if(e.source!==parent)return;
   const d=e.data.pluginMessage;if(!d)return;
+  if(d.progress){el('msg').textContent='导出图片 '+d.progress+' / '+d.total;return}
   if(d.changed){clearTimeout(timer);pending=false;if(d.count===1&&el('auto').checked)schedule();return}
   try{
     if(d.error)throw Error(d.error);
