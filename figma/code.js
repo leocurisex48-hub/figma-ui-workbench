@@ -53,8 +53,14 @@ async function collect(node, warnings, budget) {
 if(typeof figma.on==='function')figma.on('selectionchange',()=>{
   figma.ui.postMessage({changed:true,count:figma.currentPage.selection.length});
 });
-figma.ui.onmessage=async mode=>{
-  try{
+let activeRequest;
+figma.ui.onmessage=async request=>{
+  const mode=request && request.mode || request;
+  const requestId=request && request.requestId;
+  activeRequest=requestId;
+  const send=data=>{if(activeRequest===requestId)figma.ui.postMessage({requestId,data})};
+  try {
+    send({status:'正在解析图层…'});
     const selection=figma.currentPage.selection;
     if(selection.length!==1)throw Error('请先选中一个画框或图层');
     const warnings=[];
@@ -62,20 +68,27 @@ figma.ui.onmessage=async mode=>{
     const root=await collect(selection[0],warnings,budget);
     root.designSource='plugin:'+(figma.root?figma.root.name:'')+':'+selection[0].id;
     let cursor=0,done=0;
+    const progress=()=>send({status:'正在导出图片 '+done+' / '+budget.jobs.length});
+    progress();
     async function worker(){
-      while(cursor<budget.jobs.length){
+      while(activeRequest===requestId && cursor<budget.jobs.length){
         const job=budget.jobs[cursor++];await job();
-        if(++done%20===0)figma.ui.postMessage({progress:done,total:budget.jobs.length});
+        if(++done<=5 || done%10===0 || done===budget.jobs.length)progress();
       }
     }
     await Promise.all([worker(),worker(),worker(),worker()]);
     const data={version:1,root,warnings};
+    if(activeRequest!==requestId)return;
     if(mode==='bridge'){
+      send({status:'正在生成预览图…'});
+      let timeout;
       try{
-        const bytes=await selection[0].exportAsync({format:'PNG',constraint:{type:'SCALE',value:Math.min(1,800/Math.max(root.w,root.h))}});
+        const bytes=await Promise.race([selection[0].exportAsync({format:'PNG',constraint:{type:'SCALE',value:Math.min(1,800/Math.max(root.w,root.h))}}),
+          new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('预览超时')),8000)})]);
         data.preview=figma.base64Encode(bytes);
-      }catch(e){warnings.push('未生成 MCP 缩略图')}
+      }catch(e){warnings.push('未生成 MCP 缩略图')}finally{clearTimeout(timeout)}
     }
-    figma.ui.postMessage(data);
-  }catch(e){figma.ui.postMessage({error:String(e)})}
+    send({status:'正在回传设计包…'});
+    send(data);
+  }catch(e){send({error:String(e)})}
 };

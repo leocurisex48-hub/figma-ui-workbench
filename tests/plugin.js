@@ -4,8 +4,8 @@ const common={opacity:1,absoluteTransform:[[1,0,0],[0,1,0]],visible:true,effects
 const text={...common,name:'Caption',type:'TEXT',characters:'领取奖励',fontSize:16,lineHeight:{unit:'AUTO'},fills:[{type:'SOLID',color:{r:1,g:1,b:1}}]};
 const frame={...common,type:'FRAME',name:'[button] buy',children:[text,{...text,visible:false}]};
 let result;
-const figma={showUI(){},currentPage:{selection:[frame]},ui:{postMessage(d){result=d}},mixed:Symbol()};
-vm.runInNewContext(fs.readFileSync('figma/code.js','utf8'),{figma,__html__:''});
+const figma={showUI(){},currentPage:{selection:[frame]},ui:{postMessage(d){result=d.data}},mixed:Symbol()};
+vm.runInNewContext(fs.readFileSync('figma/code.js','utf8'),{figma,setTimeout,clearTimeout,__html__:''});
 (async()=>{
   await figma.ui.onmessage();
   const root=validate(result);assert.equal(root.children.length,1);

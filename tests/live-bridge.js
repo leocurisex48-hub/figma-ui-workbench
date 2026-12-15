@@ -18,10 +18,13 @@ const {once}=require('node:events');
         frame.srcdoc=decodeURIComponent(escape(atob('PLUGIN_B64')));
         document.body.append(frame);await ready;
         const ui=id=>frame.contentDocument.getElementById(id);
+        let attempts=0;
         window.onmessage=e=>{
-          if(e.data.pluginMessage!=='bridge')return;
+          if(e.data.pluginMessage?.mode!=='bridge')return;
           const sample=demo();sample.root.name='BridgePanel';sample.root.designSource='test:1';sample.root.children.forEach((n,i)=>n.fid='n'+i);sample.preview=sample.root.children[0].png;
-          frame.contentWindow.postMessage({pluginMessage:sample},'*');
+          const reply={requestId:e.data.pluginMessage.requestId,data:sample};
+          if(++attempts===1)return frame.contentWindow.postMessage({pluginMessage:reply},'*');
+          frame.contentWindow.dispatchEvent(new MessageEvent('message',{source:null,data:{pluginMessage:reply}}));
         };
         $('bridgeKey').value='PAIR_CODE';await $('bridgeConnect').onclick();
         for(let i=0;i<120&&!$('requests').querySelector('button');i++)await new Promise(r=>setTimeout(r,50));
@@ -30,9 +33,11 @@ const {once}=require('node:events');
         await allow.onclick();
         for(let i=0;i<120&&ui('send').disabled;i++)await new Promise(r=>setTimeout(r,50));
         if(ui('send').disabled)throw Error(ui('state').textContent);
+        for(let n=0;n<2;n++){
         ui('send').click();
         for(let i=0;i<100&&ui('send').disabled;i++)await new Promise(r=>setTimeout(r,25));
         if(!ui('msg').textContent.includes('已发送'))throw Error(ui('msg').textContent);
+        }
         $('bridgeBtn').click();
         for(let i=0;i<100&&$('bridgeLoad').disabled;i++)await new Promise(r=>setTimeout(r,50));
         if($('bridgeLoad').disabled)throw Error($('bridgeState').textContent);

@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8">
 <style>body{font:14px/1.6 sans-serif;margin:18px;color:#27243c}button,a,input{border:1px solid #ddd;padding:9px;border-radius:7px;text-decoration:none;font:inherit}button,a{cursor:pointer;color:#5642bd;background:white}#send,#connect{background:#5942cf;color:white}button:disabled{opacity:.4}p{overflow:auto;max-height:68px}small{color:#69657e}input{width:205px}hr{border:0;border-top:1px solid #eee;margin:20px 0}</style>
 <b>Figma UI Workbench · 0.7</b><p><input id="key" type="password" autocomplete="off" placeholder="启动窗口中的配对码"> <button id="connect">连接</button></p>
-<p id="state">未连接 · 请先运行 Start-Bridge.cmd</p>
+<p id="state">未连接 · 请先运行 Start-Bridge.command（Mac）或 .cmd（Windows）</p>
 <button id="send" disabled>发送当前选区</button> <label><input style="width:auto" type="checkbox" id="auto" disabled> 切换选区自动发送</label>
 <p id="msg">选中一个画框。使用 [button] 标记按钮，使用 [merge] 合并切图。</p>
 <hr><small>离线方式 · 无需连接</small><p><button id="go">读取选区</button> <a hidden id="save" download="selection.fui.json">保存设计包</a></p>
@@ -16,9 +16,9 @@ function disconnect(){
   epoch++;code='';el('key').value='';el('auto').checked=false;pending=false;
   clearTimeout(timer);el('state').textContent='未连接';update();
 }
-async function call(path,body){
+async function call(path,body,signal){
   const res=await fetch('http://localhost:41739/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+code},
-    body,credentials:'omit',redirect:'error'});
+    body,signal,credentials:'omit',redirect:'error'});
   if(!res.ok)throw Error(({401:'配对码失效，请重新连接',409:'正在接收其他选区',413:'设计包超过 100 MB',400:'设计包无效或超过 10000 层'})[res.status]||'连接失败');
   return res.json();
 }
@@ -50,31 +50,52 @@ async function discover(){
   }catch(e){if(!code&&automatic)el('state').textContent='等待本机桥接启动…'}
 }
 setInterval(discover,3000);setTimeout(discover,700);
-let job;
+let job,watchdog,upload;
+function finish(){
+  clearTimeout(watchdog);upload=null;job=null;busy=false;update();
+  if(pending){pending=false;schedule()}
+}
+function stage(label){
+  el('msg').textContent=label;
+  clearTimeout(watchdog);
+  watchdog=setTimeout(()=>{
+    if(upload)upload.abort();
+    el('msg').textContent=label+' 超时，请重试或选择较小的画框';
+    finish();
+  },60000);
+}
 function run(type){
   if(busy||type==='bridge'&&!code)return;
-  job=epoch;busy=true;mode=type;update();el('save').hidden=true;el('msg').textContent='正在读取选区…';
-  parent.postMessage({pluginMessage:type},'*');
+  job={epoch,requestId:joinId+'-'+(++serial)};
+  busy=true;mode=type;update();el('save').hidden=true;stage('正在等待 Figma 响应…');
+  parent.postMessage({pluginMessage:{mode:type,requestId:job.requestId}},'*');
 }
+let serial=0;
 el('go').onclick=()=>run('export');el('send').onclick=()=>run('bridge');
 function schedule(){
   clearTimeout(timer);
   timer=setTimeout(()=>{if(!el('auto').checked)return;if(busy)pending=true;else run('bridge')},600);
 }
-onmessage=async e=>{
-  if(e.source!==parent)return;
-  const d=e.data.pluginMessage;if(!d)return;
-  if(d.progress){el('msg').textContent='导出图片 '+d.progress+' / '+d.total;return}
-  if(d.changed){clearTimeout(timer);pending=false;if(d.count===1&&el('auto').checked)schedule();return}
+window.addEventListener('message',async e=>{
+  const msg=e.data && e.data.pluginMessage;
+  if(!msg)return;
+  if(msg.changed && e.source===parent){
+    clearTimeout(timer);pending=false;if(msg.count===1&&el('auto').checked)schedule();return;
+  }
+  if(!job || msg.requestId!==job.requestId || !msg.data || upload)return;
+  const current=job,d=msg.data;
+  if(d.status){stage(d.status);return}
   try{
     if(d.error)throw Error(d.error);
     const blob=new Blob([JSON.stringify(d)],{type:'application/json'});
     URL.revokeObjectURL(el('save').href);el('save').href=URL.createObjectURL(blob);el('save').hidden=false;
-    if(mode==='bridge'&&job===epoch&&code){
-      const result=await call('selection',blob);
-      el('msg').textContent='已发送 '+result.name+' · '+result.nodes+' 层。请在工作台导入。';
+    if(mode==='bridge'&&current.epoch===epoch&&code){
+      stage('正在发送到本机工作台…');
+      upload=new AbortController();
+      const result=await call('selection',blob,upload.signal);
+      if(job===current)el('msg').textContent='已发送 '+result.name+' · '+result.nodes+' 层。请在工作台导入。';
     }else el('msg').textContent=d.root.name+' · 可保存设计包';
-  }catch(err){el('msg').textContent=err.message}
-  finally{busy=false;update();if(pending){pending=false;schedule()}}
-};
+  }catch(err){if(job===current)el('msg').textContent=err.message}
+  finally{if(job===current)finish()}
+});
 </script>
