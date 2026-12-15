@@ -8,10 +8,15 @@
     $('sendCreator').disabled=true;$('sentState').textContent='';receive.disabled=clear.disabled=true;connect.textContent='连接';entry.textContent='本地桥接';state.textContent='未连接';
   }
   async function request(route,method='GET',body){
+    const abort=new AbortController(),signal=controller.signal;
+    const cancel=()=>abort.abort(),timeout=setTimeout(cancel,30000);
+    signal.addEventListener('abort',cancel);
+    try{
     const res=await fetch('http://127.0.0.1:41739/'+route,{method,body,headers:{Authorization:'Bearer '+pair},
-      redirect:'error',credentials:'omit',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])});
+      redirect:'error',credentials:'omit',signal:abort.signal});
     if(!res.ok)throw Error(res.status===401?'配对码失效，请重新连接':'桥接请求失败 '+res.status);
-    return res.status===204?null:res.json();
+    return res.status===204?null:await res.json();
+    }finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel)}
   }
   async function poll(){
     const session=controller;
@@ -52,14 +57,15 @@
       out.textContent='已发送 '+result.name+' · '+result.nodes+' 层。请在 Creator 选择优化稿并刷新。';
     }catch(e){out.textContent=e.message}
   };
-  receive.onclick=async()=>{
+  receive.onclick=()=>receiveBridge('selection');
+  window.receiveBridge=async source=>{
     const session=controller;
     receive.disabled=true;
     try{
-      const data=await request('selection');
+      const data=await request(source);
       await load(data,false,session.signal);
       if(session.signal.aborted)return;
-      revision=data.bridgeRevision;modal.close();show('已导入桥接选区 · '+layers.length+' 层');
+      if(source==='selection')revision=data.bridgeRevision;modal.close();show('已导入桥接选区 · '+layers.length+' 层');
     }catch(e){if(!session.signal.aborted)state.textContent=e.message}
   };
 

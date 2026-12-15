@@ -8,7 +8,7 @@ function labelAction(){
   $('upLevel').disabled=trail.length<2;
 }
 function renderLevel(){
-  const level=trail.at(-1);
+  const level=trail[trail.length-1];
   frames.replaceChildren();
   const group=document.createElement('optgroup');group.label=level.name;
   for(const n of level.items){
@@ -62,7 +62,7 @@ async function runLink(browse){
       const page=data.pages[0];
       const items=(page?.children||[]).filter(n=>n.visible!==false).map(({id,name,type})=>({id,name,type}));
       if(!items.length)throw Error('没有可见子层，请直接导入当前图层或返回上层');
-      if(trail.length)trail.at(-1).selected=frames.value;
+      if(trail.length)trail[trail.length-1].selected=frames.value;
       trail.push({name:page.name||'文件',items});
       renderLevel();
       return;

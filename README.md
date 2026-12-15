@@ -1,15 +1,16 @@
-# Figma UI Workbench 0.7
+# Figma UI Workbench 0.8
 
 双击 Workbench.html，在新版 Chrome 或 Edge 中离线使用。源码检出后可用 Node.js 24 运行 node build.js 生成此文件。本地设计包无需联网或令牌。
 
 ## Creator 2.4.10 编辑器插件
 
 1. 保存工程后，将完整包内 creator/figma-ui-workbench 目录复制到游戏项目 packages 下。也可将单独插件 ZIP 解压到 packages。确认 packages/figma-ui-workbench/package.json 存在，不要放入 assets。重启该工程，从扩展菜单打开 Figma UI Workbench。
-2. 停止旧版服务，运行完整包中的 Start-Bridge.cmd。插件单独安装包不包含桥接服务。使用“插件与工作台配对码”，不要使用 MCP 密钥或 Figma 个人令牌。
-3. 原始选区：在 Figma 插件中发送一个画框。优化稿：在工作台编辑后，打开本地桥接并点击“发送优化稿到 Creator”。这两份快照分别保存。对任一来源再次修改后要重新发送。
-4. Creator 面板选择来源，在工作台核对并允许 Creator 短码或输入配对码，点“连接并刷新”。核对名称、时间和层数，输入 assets 下的目标目录及新 Prefab 名称。点击“一键导入 Prefab”，等待资源库刷新。将生成的 Prefab 拖到 Canvas，检查字体、遮挡和按钮。
-5. 新建模式仅写入新目录，不覆盖或更新已有 Prefab，不修改打开的场景。按钮不含业务回调。当前版本不负责跨次资源复用和旧 UUID 迁移。更换选区后若提示版本变化，请再刷新。
-6. 插件 core.js 由 node build.js 从 src/core.js 生成，修改序列化逻辑后需重新构建并更新插件。
+2. 源码检出后先在仓库根目录运行 node build.js，生成 runtime 目录。发行包已经包含该目录。打开插件时自动启动本机桥接或复用已运行的桥接，不需要浏览器。独立启动器仍可用于网页和 MCP。
+3. 在 Figma 开发插件中导入 figma/manifest.json。打开插件后，在 Creator 工作台核对短码并允许。发送单个画框后，点击「新选区」再点「导入选区」。切换设计前先保存设计包，接收新消息不会自动覆盖编辑内容。
+4. 导出层级右键菜单支持复制、删除、锁定、显隐、排序和新建空节点。锁定用于保护编辑。隐藏保留节点并导出为 inactive，排除则不导出整棵子树。删除可撤销。支持 Cmd/Ctrl+D 复制、Delete 删除、Enter 重命名、Cmd/Ctrl+Shift+H 隐藏、Cmd/Ctrl+Shift+L 锁定。
+5. 点击「生成 Prefab」，选择本项目 assets 内的 Prefab 和图片父目录。两者相同或图片目录留空时使用 名称/textures，否则分别在两个目录内建立同名子目录。新建不会覆盖已有资源。项目目录偏好保存在 local/figma-workbench.json。增量替换必须使用首次导入的目录和名称。
+6. 生成后可定位资源、打开 Prefab 或预览到场景 Canvas 和选中父节点。临时实例使用 DontSave，重复预览会替换上一个实例。请先清除预览再关闭插件或切换场景。需要正式节点时从资源管理器拖入。工作台不自动保存场景。
+7. 工具栏仍支持 ZIP 和可编辑设计包。网页版优化稿可从「本地桥接」导入。Creator 版与现有 0.7 桥接协议兼容。
 
 ## 本地桥接快速开始
 

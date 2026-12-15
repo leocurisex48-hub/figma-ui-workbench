@@ -36,7 +36,7 @@ def main():
     version = json.loads((PLUGIN / "package.json").read_text("utf8"))["version"]
     current = number(version)
     tag = version[:-2] if version.count(".") == 2 and version.endswith(".0") else version
-    names = "package.json core.js main.js importer.js panel.js sync.js".split()
+    names = "package.json core.js main.js importer.js panel.js sync.js host.js scene.js runtime/Workbench.html runtime/bridge/server.js runtime/bridge/tools.js runtime/bridge/pairing.js".split()
     extension = {"figma-ui-workbench/" + n: PLUGIN / n for n in names}
     files = ("Workbench.html README.md IslandReward.zip figma/manifest.json figma/ui.html "
              "figma/code.js Start-Bridge.cmd Start-Bridge.command bridge/server.js "

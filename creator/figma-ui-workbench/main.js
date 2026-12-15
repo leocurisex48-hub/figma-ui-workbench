@@ -1,5 +1,5 @@
 'use strict';
-const {request,writeNew}=require('./importer');
+const {writeNew}=require('./importer');
 function fillPng(rgba){
   const [r,g,b,a]=rgba;
   const pixel=[b*a,g*a,r*a,a].map(v=>Math.round(v*255));
@@ -16,44 +16,74 @@ function refresh(url){
     try{Editor.assetdb.refresh('db://assets',done)}catch(e){done(e)}
   });
 }
-let running=false;
+const host=require('./host');
+const path=require('path'),fs=require('fs');
+const project=()=>Editor.Project&&Editor.Project.path||Editor.projectPath;
+let running=false,lastUrl;
+const settings=()=>path.join(project(),'local','figma-workbench.json');
+function readSettings(){
+  try{
+    const {folder,images}=JSON.parse(fs.readFileSync(settings(),'utf8'));
+    return {folder,images};
+  }catch(e){return {}}
+}
+function reply(event,fn){
+  Promise.resolve().then(fn).then(result=>event.reply(null,result),e=>event.reply(null,{error:e.message}));
+}
 module.exports={
-  load(){},unload(){},
+  load(){},unload(){host.stop()},
   messages:{
     open(){Editor.Panel.open('figma-ui-workbench')},
-    join(event,id){
-      if(!/^[a-f0-9]{48}$/.test(id))return event.reply(null,{});
-      let replied=false;
-      const finish=data=>{if(!replied){replied=true;event.reply(null,data)}};
-      const req=require('http').request({hostname:'127.0.0.1',port:41739,path:'/join',method:'POST',
-        headers:{'X-Fui-Id':id,'X-Fui-Role':'Creator'}},res=>{
-        let body='';res.on('data',c=>{if(body.length<500)body+=c});
-        res.on('end',()=>{try{finish(JSON.parse(body))}catch(e){finish({})}});
+    init(event){reply(event,async()=>({...readSettings(),pair:await host.start()}))},
+    choose(event){
+      reply(event,async()=>{
+        const base=fs.realpathSync(project());
+        const result=await require('electron').dialog.showOpenDialog({
+          title:'选择项目 assets 内的目录',defaultPath:path.join(base,'assets'),properties:['openDirectory','createDirectory']});
+        if(result.canceled||!result.filePaths.length)return {};
+        const folder=path.relative(base,fs.realpathSync(result.filePaths[0])).split(path.sep).join('/');
+        if(folder!=='assets'&&!folder.startsWith('assets/'))throw Error('只能选择当前项目 assets 内的目录');
+        return {folder};
       });
-      req.on('error',()=>finish({}));req.setTimeout(2500,()=>req.destroy());req.end();
     },
-    async status(event,pair){
-      try{
-        const info=await request(pair,'/status');
-        if(info.version!=='0.7')throw Error('请重启 0.7 版本的桥接服务');
-        event.reply(null,info);
-      }catch(e){event.reply(null,{error:e.message})}
+    write(event,options){
+      reply(event,async()=>{
+        if(running)throw Error('正在导入，请稍后重试');
+        running=true;
+        try{
+          const {folder,images,name,mode,token,data}=options;
+          if(!['new','preview','apply'].includes(mode))throw Error('操作无效');
+          const result=writeNew(project(),folder,name.trim(),{...data,bridgeRevision:0},0,fillPng,mode,token,images);
+          if(mode==='preview')return result;
+          lastUrl=result.url;
+          try{
+            fs.mkdirSync(path.dirname(settings()),{recursive:true});
+            fs.writeFileSync(settings(),JSON.stringify({folder,images}));
+          }catch(e){Editor.warn('目录偏好未保存')}
+          result.warning=await refresh(result.url);
+          return result;
+        }finally{running=false}
+      });
     },
-    async import(event,options){
-      if(running)return event.reply(null,{error:'正在导入，请稍后重试'});
-      running=true;
-      try{
-        const {pair,source,folder,name,revision}=options;
-        if(!['selection','optimized'].includes(source))throw Error('来源无效');
-        const data=await request(pair,'/'+source);
-        const project=Editor.Project&&Editor.Project.path||Editor.projectPath;
-        const result=writeNew(project,folder,name.trim(),data,revision,fillPng,options.mode,options.token);
-        if(options.mode==='preview'){event.reply(null,result);return}
-        result.warning=await refresh(result.url);
-        Editor.log('[Figma UI Workbench] '+result.url);
-        event.reply(null,result);
-      }catch(e){event.reply(null,{error:e.message})}
-      finally{running=false}
+    preview(event,{url,mode}){
+      reply(event,()=>{
+        if(!['locate','open','canvas','selected','clear'].includes(mode))throw Error('预览方式无效');
+        if(mode!=='clear'&&(!lastUrl||lastUrl!==url))throw Error('请先生成预制体');
+        const uuid=mode==='clear'?null:Editor.assetdb.urlToUuid(url);
+        if(mode!=='clear'&&!uuid)throw Error('资源尚未导入，请稍后再试');
+        if(mode==='open'){
+          Editor.Ipc.sendToAll('scene:enter-prefab-edit-mode',uuid);
+          return {message:'已请求打开 Prefab'};
+        }
+        if(mode==='locate'){
+          Editor.Selection.select('asset',uuid);
+          return {message:'已选中 '+url};
+        }
+        const selected=Editor.Selection.curSelection('node')||[];
+        if(mode==='selected'&&selected.length!==1)throw Error('请先在层级管理器中选择一个父节点');
+        return new Promise((resolve,reject)=>Editor.Scene.callSceneScript('figma-ui-workbench','preview',
+          {mode,uuid,parentId:selected[0]},(err,data)=>err?reject(err):resolve(data)));
+      });
     }
   }
 };

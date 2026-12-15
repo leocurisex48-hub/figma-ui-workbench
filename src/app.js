@@ -5,13 +5,17 @@ function bitmap(w,h,paint){
   const c=document.createElement('canvas');c.width=w;c.height=h;
   paint(c.getContext('2d'));return c.toDataURL().split(',')[1];
 }
+function rounded(c,w,h,r){
+  c.moveTo(r,0);c.arcTo(w,0,w,h,r);c.arcTo(w,h,0,h,r);
+  c.arcTo(0,h,0,0,r);c.arcTo(0,0,w,0,r);c.closePath();
+}
 function demo(){
   const group=(name,x,y,w,h)=>({kind:'group',name,x,y,w,h,children:[]});
   const image=(name,x,y,w,h,paint)=>({...group(name,x,y,w,h),kind:'image',png:bitmap(w,h,paint)});
   const text=(name,x,y,w,h,content,size,color)=>({...group(name,x,y,w,h),kind:'text',size,line:size*1.25,text:content,color,align:1,valign:1});
   const card=group('IslandReward',0,0,420,504);
   card.children.push(image('Card',0,0,420,504,c=>{
-    c.beginPath();c.roundRect(0,0,420,504,26);c.clip();c.fillStyle='#fffdf9';c.fillRect(0,0,420,504);
+    c.beginPath();rounded(c,420,504,26);c.clip();c.fillStyle='#fffdf9';c.fillRect(0,0,420,504);
     const sky=c.createLinearGradient(0,0,0,230);sky.addColorStop(0,'#8796ed');sky.addColorStop(1,'#ffccab');c.fillStyle=sky;c.fillRect(0,0,420,245);
     const circle=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
     circle(245,135,63,'#fff4ca');for(let i=0;i<26;i++)circle((i*157)%420,(i*39)%116,1+i%2,'#fff9e6');
@@ -27,7 +31,7 @@ function demo(){
   }),text('Subtitle',40,266,340,22,'D A I L Y   R E W A R D',13,'#8867cd'),
     text('Title',30,299,360,48,'海岛签到礼',32,'#302952'),
     text('Description',25,354,370,26,'今日奖励已送达，记得来领取',16,'#706987'));
-  const button=image('Claim',46,410,328,60,c=>{c.fillStyle='#6545d9';c.beginPath();c.roundRect(0,0,328,60,17);c.fill()});
+  const button=image('Claim',46,410,328,60,c=>{c.fillStyle='#6545d9';c.beginPath();rounded(c,328,60,17);c.fill()});
   button.button=true;button.children.push(text('Label',46,410,328,60,'领取奖励',19,'#ffffff'));card.children.push(button);
   return {version:1,root:card};
 }
@@ -92,6 +96,8 @@ function refresh(){
   const unique=new Set();let sprites=0,count=0;
   for(const e of layers){
     const n=e.n;e.hidden=n.skip||!!e.parent?.hidden;
+    e.inactive=n.active===false||!!e.parent?.inactive;
+    e.locked=!!n.locked||!!e.parent?.locked;
     const b=reuse?e.row:document.createElement('button');b.style.paddingLeft=8+e.depth*14+'px';
     b.className=picked.has(n)?'on':'';b.style.opacity=e.hidden?.45:1;
     if(reuse){
@@ -102,8 +108,11 @@ function refresh(){
     const icon=document.createElement('span');icon.textContent=n.button?'◈':({group:'▾',image:'▧',text:'T'})[n.kind];
     b.append(icon,n.name);b.title=n.name;bindRow(b,e);tree.append(b);e.row=b;
     }
+    decorateRow(b,e);
     if(!e.hidden){count++;if(e.img){sprites++;unique.add(n.png)}}
   }
+  $('active').checked=selected.n.active!==false;
+  for(const id of ['active','btn','nodeName','font','copy','omit'])$(id).disabled=selected.locked||(id==='omit'&&selected.n===root);
   updateTools(count);
   $('count').textContent=' · '+count;$('stats').textContent=unique.size+' 张图片　'+(sprites-unique.size)+' 次复用'+metrics();draw();
 }
@@ -115,7 +124,7 @@ function draw(){
   $('ratio').textContent=Math.round(scale*100)+'%';
   ctx.scale(scale*d,scale*d);ctx.translate(-root.x,-root.y);
   for(const e of layers){
-    if(e.hidden)continue;
+    if(e.hidden||e.inactive)continue;
     const n=e.n;
     if(e.img)ctx.drawImage(e.img,n.x,n.y,n.w,n.h);
     if(n.kind==='text'){
@@ -131,11 +140,11 @@ function draw(){
       lines.forEach((line,i)=>ctx.fillText(line,n.x+n.w*(n.align||0)/2,n.y+(n.h-n.line*lines.length)*(n.valign||0)/2+(i+.5)*n.line));ctx.restore();
     }
   }
-  for(const {n,hidden} of layers)if(picked.has(n)&&n!==root&&!hidden){ctx.lineWidth=1.5/scale;ctx.strokeStyle='#7952ff';ctx.strokeRect(n.x,n.y,n.w,n.h)}
+  for(const {n,hidden,inactive} of layers)if(picked.has(n)&&n!==root&&!hidden&&!inactive){ctx.lineWidth=1.5/scale;ctx.strokeStyle='#7952ff';ctx.strokeRect(n.x,n.y,n.w,n.h)}
 }
 canvas.onclick=event=>{
   const r=canvas.getBoundingClientRect(),x=root.x+event.offsetX*root.w/r.width,y=root.y+event.offsetY*root.h/r.height;
-  const hit=layers.findLast(({hidden,n})=>!hidden&&n.x<=x&&x<=n.x+n.w&&n.y<=y&&y<=n.y+n.h);
+  const hit=layers.slice().reverse().find(({hidden,n,inactive,locked})=>!hidden&&!inactive&&!locked&&n.x<=x&&x<=n.x+n.w&&n.y<=y&&y<=n.y+n.h);
   if(hit){
     reveal(hit);select(hit,event);
     $('tree').children[layers.indexOf(hit)].scrollIntoView({block:'nearest'});
@@ -159,7 +168,7 @@ async function openPack(f){
 }
 $('file').onchange=e=>{openPack(e.target.files[0]);e.target.value=''};
 window.ondragover=e=>e.preventDefault();
-window.ondrop=e=>{e.preventDefault();openPack(e.dataTransfer.files[0])};
+window.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)openPack(e.dataTransfer.files[0])};
 $('savePack').onclick=()=>{
   if(!root)return;
   const output=safeName($('output').value);
@@ -178,4 +187,5 @@ $('exportBtn').onclick=()=>{
   }catch(e){show('导出失败 · '+e.message)}
 };
 window.onresize=draw;
-load(demo(),true).catch(e=>show(e.message));
+async function loadExample(){await load(demo(),true)}
+loadExample().catch(e=>show(e.message));

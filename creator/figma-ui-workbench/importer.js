@@ -31,7 +31,7 @@ function segment(s){
   if(typeof s!=='string'||!s||s!==safeName(s)||s.startsWith('.')||/[\\/:]/.test(s))throw Error('目录或名称无效，请使用不超过 64 字符的普通名称');
   return s;
 }
-function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token){
+function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token,imagesFolder=''){
   if(!Number.isInteger(revision)||snapshot.bridgeRevision!==revision)throw Error('选区已更新，请刷新后再导入');
   const root=validate(snapshot);
   function prepare(n){
@@ -61,11 +61,26 @@ function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token
   }
   const target=path.join(dir,name);
   const url=['db://assets',...parts,name,name+'.prefab'].join('/');
+  let textures=path.join(target,'textures');
+  if(imagesFolder){
+    const pathParts=imagesFolder.trim().replace(/\\/g,'/').replace(/\/$/,'').split('/');
+    if(pathParts.shift()!=='assets')throw Error('图片必须保存在 assets 内');
+    pathParts.forEach(segment);
+    let parent=path.join(base,'assets');
+    for(const part of pathParts){
+      parent=path.join(parent,part);
+      if(parent===target)throw Error('图片目录不能放入待生成的预制体目录');
+      if(mode==='new'&&!fs.existsSync(parent))fs.mkdirSync(parent);
+      check(parent);
+    }
+    if(parent!==dir)textures=path.join(parent,name);
+  }
+  const split=textures!==path.join(target,'textures');
   const index=sync.indexPath(base,target);
   if(mode!=='new'){
     if(!['preview','apply'].includes(mode)||mode==='apply'&&!token)throw Error('请先预览变更');
     check(target);
-    const plan=sync.update(target,index,root,mode==='apply'?token:null);
+    const plan=sync.update(target,index,root,mode==='apply'?token:null,textures);
     return {...plan,url,images:plan.names.length};
   }
   const links=new Map();
@@ -76,6 +91,7 @@ function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token
   if(fs.existsSync(index))throw Error('已存在历史映射，请更换名称');
   if(fs.existsSync(target)||fs.existsSync(target+'.meta'))throw Error('同名目录已存在，请更换名称。未覆盖原资源');
   // Stage outside assets. Only a complete folder is presented to AssetDB.
+  if(split&&(fs.existsSync(textures)||fs.existsSync(textures+'.meta')))throw Error('同名图片目录已存在，未覆盖');
   const stage=fs.mkdtempSync(path.join(base,'.fui-stage-'));
   const written=[];
   try{
@@ -87,8 +103,21 @@ function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token
       fs.writeFileSync(file,Buffer.from(bytes),{flag:'wx'});written.push(file);
     }
     if(fs.existsSync(target)||fs.existsSync(target+'.meta'))throw Error('目标目录发生变化，请重试');
-    fs.writeFileSync(index,JSON.stringify(sync.record(root,files,name,links)),{flag:'wx'});
-    try{fs.renameSync(stage,target)}catch(error){fs.unlinkSync(index);throw error}
+    const map=sync.record(root,files,name,links);
+    map.textureDir=path.relative(target,textures).split(path.sep).join('/');
+    fs.writeFileSync(index,JSON.stringify(map),{flag:'wx'});
+    const tex=path.join(stage,'textures');
+    let moved=false;
+    try{
+      if(split&&fs.existsSync(tex)){
+        if(fs.existsSync(textures)||fs.existsSync(textures+'.meta'))throw Error('图片目录已变化');
+        fs.renameSync(tex,textures);moved=true;
+      }
+      fs.renameSync(stage,target);
+    }catch(error){
+      if(moved)fs.renameSync(textures,tex);
+      fs.unlinkSync(index);throw error;
+    }
   }catch(error){
     for(const f of written)if(fs.existsSync(f))fs.unlinkSync(f);
     const tex=path.join(stage,'textures');

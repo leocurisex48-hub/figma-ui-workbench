@@ -1,9 +1,10 @@
 // Local smoke test using an isolated browser profile and a temporary HTML fixture.
-const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawnSync}=require('node:child_process');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawn}=require('node:child_process');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'fui-test-'));
 const page=path.join(dir,'test.html');
 fs.writeFileSync(page,fs.readFileSync('Workbench.html','utf8').replace('</html>',`<script>
 (async()=>{
+  const report=window.fetch.bind(window);
   try{
     await load(demo(),true);
     if(layers.length!==7||canvas.width<1)throw Error('demo');
@@ -94,14 +95,32 @@ fs.writeFileSync(page,fs.readFileSync('Workbench.html','utf8').replace('</html>'
     window.fetch=async()=>new Response(null,{status:403});
     await $('readLink').onclick();
     if(!$('linkStatus').textContent.includes('权限')||root.name!=='LinkPanel')throw Error('failed import');
-    document.body.textContent='OK:'+b64;
-  }catch(e){document.body.textContent='ERROR:'+e.stack}
+    await report('/result',{method:'POST',body:'OK:'+b64});
+  }catch(e){await report('/result',{method:'POST',body:'ERROR:'+e.stack})}
 })();
 </script></html>`));
-const r=spawnSync(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',
- ['--headless','--disable-gpu','--no-first-run','--disable-background-networking','--user-data-dir='+dir,'--virtual-time-budget=5000','--dump-dom',require('url').pathToFileURL(page).href],{encoding:'utf8',maxBuffer:8000000,timeout:25000,windowsHide:true});
-const m=r.stdout?.match(/<body>OK:([A-Za-z0-9+/=]+)/);
-if(!m)throw Error(r.stdout?.split('<body>')[1]?.slice(0,450)||r.error||r.stderr.slice(-300));
-fs.writeFileSync('IslandReward.zip',Buffer.from(m[1],'base64'));
-console.log('10000-node tree, 141-layer editor, merge, history, drag, optimization, preview, export, reimport, edit, exclusions and deduplication passed');
-if(path.dirname(dir)===os.tmpdir()&&path.basename(dir).startsWith('fui-test-'))fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
+// Wait for an explicit result. Virtual time can finish before deferred image decoding.
+let chrome;
+const server=require('node:http').createServer((req,res)=>{
+  if(req.method==='GET'){res.setHeader('Content-Type','text/html');return res.end(fs.readFileSync(page))}
+  let body='';
+  req.on('data',buf=>body+=buf);
+  req.on('end',()=>{
+    res.end();
+    if(!/^OK:[A-Za-z0-9+/=]+$/.test(body))return finish(body);
+    fs.writeFileSync('IslandReward.zip',Buffer.from(body.slice(3),'base64'));
+    console.log('10000-node tree, 141-layer editor, merge, history, drag, optimization, preview, export, reimport, edit, exclusions and deduplication passed');
+    finish();
+  });
+});
+const timer=setTimeout(()=>finish('Browser test timeout'),30000);
+function finish(err){
+  clearTimeout(timer);
+  if(err){console.error(err);process.exitCode=1}
+  chrome.kill();server.close();server.closeAllConnections();
+}
+server.listen(0,'127.0.0.1',()=>{
+  chrome=spawn(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    ['--headless','--disable-gpu','--no-first-run','--user-data-dir='+dir,'http://127.0.0.1:'+server.address().port],{stdio:'ignore'});
+  chrome.on('close',()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+});

@@ -24,7 +24,7 @@ function saveTrees(){
   return {root:compact(root),original:compact(original),textures:[...ids.keys()]};
 }
 function startEditor(data,images){
-  cache=images;
+  cache=images;$('findNode').value='';
   if(!data.original)layers.forEach(({n},i)=>n.sourceId=i);
   original=cloneTree(data.original||root);
   picked.clear();anchor=null;undoStack=[];redoStack=[];
@@ -58,7 +58,7 @@ function startEditor(data,images){
 function choose(e,event){
   if(event?.shiftKey&&layers.includes(anchor)){
     const a=layers.indexOf(anchor),b=layers.indexOf(e);
-    picked=new Set(layers.slice(Math.min(a,b),Math.max(a,b)+1).filter(v=>!v.collapsed).map(v=>v.n));
+    picked=new Set(layers.slice(Math.min(a,b),Math.max(a,b)+1).filter(v=>!v.row.hidden).map(v=>v.n));
   }else{
     if(event?.ctrlKey||event?.metaKey){
       if(picked.has(e.n)&&picked.size>1)picked.delete(e.n);else picked.add(e.n);
@@ -141,7 +141,7 @@ function bindRow(b,e){
   };
 }
 function move(a,b,zone){
-  if(!a.parent||a===b)return;
+  if(!a.parent||a===b||a.locked||containsLock(a.n)||b.locked)return;
   const dest=zone==='inside'?b:b.parent;
   if(!dest)return;
   for(let p=dest;p;p=p.parent)if(p===a)return show('不能把父节点移入自己的子树');
@@ -154,7 +154,7 @@ function move(a,b,zone){
 }
 function siblings(){
   const entries=layers.filter(e=>picked.has(e.n)),parent=entries[0].parent;
-  if(!parent||entries.some(e=>e.parent!==parent||e.hidden))return;
+  if(!parent||entries.some(e=>e.parent!==parent||e.hidden||e.locked||e.inactive||containsLock(e.n)))return;
   const list=parent.n.children,start=list.indexOf(entries[0].n);
   if(entries.some((e,i)=>list[start+i]!==e.n))return;
   return {list,start,nodes:entries.map(e=>e.n)};
@@ -174,7 +174,7 @@ $('group').onclick=()=>{
 };
 $('lift').onclick=()=>{
   const {n,parent}=selected;
-  if(!parent||n.kind!=='group'||n.button||selected.hidden)return show('只可解除可见的普通分组');
+  if(!parent||n.kind!=='group'||n.button||selected.hidden||selected.inactive||selected.locked||containsLock(n))return show('只可解除可见的普通分组');
   change(()=>{
     const list=parent.n.children;
     list.splice(list.indexOf(n),1,...n.children);return n.children[0]||parent.n;
@@ -192,7 +192,7 @@ $('optimize').onclick=()=>{
   const candidates=new Set();
   for(const e of layers){
     const n=e.n;
-    if(!e.parent||e.hidden||n.kind!=='group'||n.button||n.children.length>1||n.children.some(c=>c.skip))continue;
+    if(!e.parent||e.hidden||e.inactive||e.locked||containsLock(n)||n.kind!=='group'||n.button||n.children.length>1||n.children.some(c=>c.skip))continue;
     if(/mask|scroll|layout|widget|list|item|anim|slot|按钮|列表|动画|挂点|遮罩/i.test(n.name))continue;
     if(!/^(group|frame|组|画框|容器|分组)([ _-]*\d+)?$/i.test(n.name.trim()))continue;
     candidates.add(n);
@@ -214,7 +214,7 @@ $('merge').onclick=()=>{
   if(!set||set.nodes.length<2)return show('请选同一父层下连续的可见图片，避免改变遮挡顺序');
   const {nodes,list,start}=set,parts=[];
   nodes.forEach(n=>each(n,c=>parts.push(c)));
-  if(parts.some(n=>n.button||n.skip||n.kind==='text'))return show('合并仅限静态图，请移出文字、按钮及排除项');
+  if(parts.some(n=>n.button||n.skip||n.active===false||n.kind==='text'))return show('合并仅限静态图，请移出文字、按钮及排除项');
   const pics=parts.filter(n=>n.kind==='image');
   if(pics.length<2)return show('至少需要两张图片');
   const box=bounds(pics),w=Math.ceil(box.w),h=Math.ceil(box.h);

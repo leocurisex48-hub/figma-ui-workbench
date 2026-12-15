@@ -1,6 +1,6 @@
 {
   "name": "figma-ui-workbench",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "从本地 Figma UI Workbench 导入界面",
   "main": "main.js",
   "main-menu": {
@@ -12,9 +12,10 @@
     "main": "panel.js",
     "type": "dockable",
     "title": "Figma UI Workbench",
-    "width": 450,
-    "height": 550,
-    "min-width": 360,
-    "min-height": 420
-  }
+    "width": 1220,
+    "height": 810,
+    "min-width": 800,
+    "min-height": 580
+  },
+  "scene-script": "scene.js"
 }

@@ -23,11 +23,11 @@ function replace(file,data){
   fs.writeFileSync(temp,data,{flag:'wx'});
   try{fs.renameSync(temp,file)}catch(error){fs.unlinkSync(temp);throw error}
 }
-function update(target,index,root,confirmation){
+function update(target,index,root,confirmation,dir=path.join(target,'textures')){
   if(!fs.existsSync(index))throw Error('无映射。请先用 0.7 新建导入，旧版资源不会自动接管');
   const baseline=regular(index),map=JSON.parse(baseline);
   if(!root.designSource||map.source!==root.designSource||map.version!==1)throw Error('来源不同或无稳定标识，请使用同一文件和画框');
-  const dir=path.join(target,'textures');
+  if((map.textureDir||'textures')!==path.relative(target,dir).split(path.sep).join('/'))throw Error('图片目录与首次导入不一致');
   if(fs.realpathSync(dir)!==dir||fs.lstatSync(dir).isSymbolicLink())throw Error('贴图路径异常');
   const incoming=new Map();
   function visit(n){

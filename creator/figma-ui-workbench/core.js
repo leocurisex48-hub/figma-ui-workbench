@@ -53,7 +53,7 @@ function pack(root,output,onSprite){
     const x=parent?n.x-parent.x+(n.w-parent.w)/2:0;
     const y=parent?parent.y-n.y+(parent.h-n.h)/2:0;
     const rgb=parseInt((n.kind==='text'?n.color:'#ffffff').slice(1),16);
-    const node={__type__:'cc.Node',_name:n.name,_objFlags:0,_parent:parentRef,_children:[],_active:true,
+    const node={__type__:'cc.Node',_name:n.name,_objFlags:0,_parent:parentRef,_children:[],_active:n.active!==false,
       _components:[],_prefab:null,_opacity:(n.alpha==null?255:n.alpha),_color:{__type__:'cc.Color',r:rgb>>16,g:(rgb>>8)&255,b:rgb&255,a:255},
       _contentSize:{__type__:'cc.Size',width:n.w,height:n.h},_anchorPoint:{__type__:'cc.Vec2',x:.5,y:.5},
       _trs:{__type__:'TypedArray',ctor:'Float64Array',array:[x,y,0,0,0,0,1,1,1,1]},
