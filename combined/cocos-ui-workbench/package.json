@@ -1,0 +1,21 @@
+{
+  "name": "cocos-ui-workbench",
+  "version": "1.3.0",
+  "description": "从本地 Cocos UI Workbench 导入界面",
+  "main": "main.js",
+  "main-menu": {
+    "i18n:MAIN_MENU.package.title/Cocos UI Workbench": {
+      "message": "cocos-ui-workbench:open"
+    }
+  },
+  "panel": {
+    "main": "panel.js",
+    "type": "dockable",
+    "title": "Cocos UI Workbench",
+    "width": 1220,
+    "height": 810,
+    "min-width": 800,
+    "min-height": 580
+  },
+  "scene-script": "scene.js"
+}

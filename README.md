@@ -1,3 +1,13 @@
+# Cocos UI Workbench 1.3 · Figma + PSD
+
+[下载 Creator 2.4.10 安装包](https://github.com/leocurisex48-hub/figma-ui-workbench/raw/refs/heads/main/combined/Cocos-UI-Workbench-1.3.zip) · [使用说明](combined/cocos-ui-workbench/README.md) · [合并版源码](combined/)
+
+解压后将 `cocos-ui-workbench` 文件夹复制到项目的 `packages/` 下，重启 Creator，从「扩展 → Cocos UI Workbench」打开。PSD 可直接拖入，Figma 沿用原配对流程。
+
+开发时在 `combined/` 下执行 `node build.js` 更新面板。macOS 安装 Chrome 后可执行 `bash test.sh` 验证导入和导出。`node tests/borders.js` 检查透明边缘，`node tests/project-image.js 图片路径.png` 需要同目录的 Creator 图片 .meta 文件。
+
+---
+
 # Figma UI Workbench 0.8
 
 双击 Workbench.html，在新版 Chrome 或 Edge 中离线使用。源码检出后可用 Node.js 24 运行 node build.js 生成此文件。本地设计包无需联网或令牌。
