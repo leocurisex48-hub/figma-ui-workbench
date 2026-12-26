@@ -1,6 +1,18 @@
 # Cocos UI Workbench 2.4.0-dev.13-r1
 
-## 用 Git 下载工作台
+## 安装 Creator 插件
+
+保存并关闭目标工程，在工程的 `packages` 目录打开 macOS 终端执行（没有该目录就先创建）。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/leocurisex48-hub/figma-ui-workbench/main/install.sh | sh
+```
+
+[查看安装脚本](install.sh) · [双端 ZIP 与 Figma 安装](#下载安装) · [下载源码](#下载源码)
+
+适用 Apple Silicon Mac 和 Creator 2.4.10。脚本校验安装包，遇旧包停止。按[迁移说明](union/MIGRATION.md)核对 Node.js 24.24.0，重开工程后选择 **扩展 → Cocos UI Workbench**。
+
+## 下载源码
 
 ```bash
 git clone https://github.com/leocurisex48-hub/figma-ui-workbench.git
@@ -16,8 +28,6 @@ cd figma-ui-workbench/union && sh build.sh
 ```
 
 构建成功后，保存并关闭目标工程，将当前目录中的整个 `cocos-ui-workbench` 文件夹复制到目标工程的 `packages/` 下。已有旧版请先备份移出。重开工程后选择 **扩展 → Cocos UI Workbench**。
-
-想直接在工程的 `packages` 目录安装？可用[预构建 ZIP 和校验命令](#下载安装)，无需自行构建。
 
 **[美术画框与交互命名规范](docs/figma-art-guide.zh-CN.md)** · [迁移与回退](union/MIGRATION.md) · 公开整理版，双端运行显示 2.4.0-dev.13。
 
@@ -37,13 +47,9 @@ cd figma-ui-workbench/union && sh build.sh
 
 ## 下载安装
 
-**备选一：在 packages 中安装 Creator 预构建包**　先保存并关闭目标工程，进入其 `packages` 目录（没有则新建），确认上一级有 project.json，使用 macOS 终端执行下面一行。校验失败或发现旧包会停止。安装前请核对下文 Node 要求，首次使用 Figma 请另取完整包。
+只装 Creator 可用[首页一行命令](#安装-creator-插件)。已有旧版请先备份并移出。
 
-```sh
-( set -eu; test "${PWD##*/}" = packages && test -f ../project.json || { echo "请进入目标 Creator 项目的 packages 目录"; exit 1; }; for p in cocos-ui-workbench figma-ui-workbench; do if [ -e "$p" ] || [ -L "$p" ]; then echo "已存在 ${p}，请先备份移出"; exit 1; fi; done; if find . -mindepth 2 -maxdepth 2 -name package.json -exec grep -El '"name"[[:space:]]*:[[:space:]]*"(cocos|figma)-ui-workbench"' {} + | grep -q .; then echo "发现同名扩展，请先移出"; exit 1; fi; d=$(mktemp -d); trap 'rm -rf "$d"' EXIT; curl -fLsS https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.13-r1/Creator-2.4.0-dev.13-r1.zip -o "$d/c.zip"; echo "5e04cd5e3fd54705e6bfbd4378eb2440a01a1d93c0974f7cd6024772681356a5  $d/c.zip" | shasum -a 256 -c -; unzip -q "$d/c.zip" -d "$d"; mkdir cocos-ui-workbench; ditto "$d/cocos-ui-workbench" cocos-ui-workbench; echo "已安装 2.4.0-dev.13-r1（运行显示 dev.13）" )
-```
-
-**备选二：下载双端完整 ZIP**
+**下载双端完整 ZIP**
 
 1. 到 [发布页](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/tag/v2.4.0-dev.13-r1) 的 Assets 下载 **Workbench-2.4.0-dev.13-r1-public.zip**、**MIGRATION.md** 和 **SHA256SUMS**，放在同一个空目录。GitHub 自动提供的 Source code 需要自行构建。
 2. 在该目录打开终端，执行 `shasum -a 256 -c SHA256SUMS`。请同时下载发布页其余附件，所有校验项都应显示 OK。解压后确认能找到 `cocos-ui-workbench/package.json` 和 `figma/manifest.json`。把解压目录放在长期保留的位置。
