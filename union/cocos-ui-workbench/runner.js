@@ -46,7 +46,7 @@ module.exports=async function(project,q){
   const fail=()=>done(null)
   s.child.once('message',done).once('error',fail).once('exit',fail)
   s.child.once('disconnect',fail)
-  try{s.child.send(q)}catch(e){fail()}
+  try{s.child.send(require('./automation/wire').encode(q))}catch(e){fail()}
  })
 }
 module.exports.stop=stop

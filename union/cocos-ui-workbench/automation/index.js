@@ -7,7 +7,7 @@ const interaction=require('./interaction')
 const {validate}=require('../core')
 const {writeNew}=require('../importer')
 const crypto=require('crypto')
-const version='2.4.0-dev.13'
+const version='2.4.0-dev.16'
 const hash=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex')
 const walk=n=>[n,...n.children.flatMap(walk)]
 function fill(rgba){
@@ -103,7 +103,7 @@ function create({project,snapshot}){
    const result={ok:true,token,version,name:q.name,...write('new')}
    jobs.set(q.key,structuredClone(result))
    return result
-  }catch(e){return {ok:false,version,error:e.message.slice(0,220),code:e.code,reason:e.reason,warnings:e.warnings}}
+  }catch(e){return {ok:false,version,issues:e.issues,error:e.message.slice(0,220),code:e.code,reason:e.reason,warnings:e.warnings}}
  }
 }
 module.exports={create,version,guard}

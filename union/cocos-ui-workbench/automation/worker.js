@@ -6,8 +6,8 @@ function execute({snapshot,...q}){
  if(!['preview','generate'].includes(q.op))throw Error('UNKNOWN_OP')
  if(q.aiCreate&&!(q.aiCreate===true&&q.op==='generate'&&q.personal===true&&q.quick===true&&!q.blankKit&&/(系统|System)$/i.test(snapshot?.root?.name?.trim())))throw Error('AI 新建只支持完整系统')
  if(q.op==='generate'&&q.blankKit&&!snapshot&&!q.incremental&&!q.config)return require('./kit')(process.argv[2],q)
- const next=JSON.stringify(snapshot)
- if(!call||key!==next){
+ const next=q.quick?null:JSON.stringify(snapshot)
+ if(q.quick||!call||key!==next){
   call=create({project:process.argv[2],snapshot})
   key=next
  }
@@ -42,6 +42,6 @@ async function combined(plan,q,preview,snapshot){
  return {...v,script:'// '+v.url+' · system-request / system-state / system-data / system-tab\n'+script}
 }
 if(process.send)process.on('message',async q=>{
- try{process.send(await execute(q))}catch(e){process.send({ok:false,error:e.message})}
+ try{process.send(await execute(require('./wire').decode(q)))}catch(e){process.send({ok:false,error:e.message})}
 })
 else Promise.resolve(execute(JSON.parse(require('fs').readFileSync(0,'utf8')))).then(v=>process.stdout.write(JSON.stringify(v)))

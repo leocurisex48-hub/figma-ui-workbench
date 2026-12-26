@@ -33,6 +33,7 @@ module.exports=function(project,q,input,config,fill){
  if(refs.length!==nodes.length)throw Error('层级不匹配')
  const id=n=>refs[nodes.indexOf(n)],r=i=>({__id__:i}),put=(k,v)=>files[k]=Buffer.from(JSON.stringify(v))
  const base=JSON.parse(files[key+'.meta']),scripts={},variants=new Map(),counts={}
+ const mapping=[]
  function emit(n){
   const role=roles.get(n),top=id(n),cuts=[],set=new Set([0]),localNodes=[]
   function visit(x){
@@ -55,22 +56,32 @@ module.exports=function(project,q,input,config,fill){
   data[1]._name=role
   const pieces=cuts.map(c=>({__uuid__:c.uuid})),mounts=cuts.map(c=>require('./mount')(data,r(map.get(c.parent)),c.order,c.caption,c.pose))
   const signature=JSON.stringify([data,pieces,mounts],(k,v)=>k==='fileId'?undefined:v)
-  if(variants.has(signature))return {uuid:variants.get(signature),pose,caption}
+  function trace(target,action){
+   localNodes.forEach((ix,j)=>mapping.push({id:nodes[refs.indexOf(ix)].fid,prefab:target.stem,fileId:target.ids[j],action}))
+  }
+  if(variants.has(signature)){
+   const target=variants.get(signature)
+   trace(target,'reuse')
+   return {uuid:target.uuid,pose,caption}
+  }
   const uuid=role==='Controller'?base.uuid:crypto.randomUUID()
-  variants.set(signature,uuid)
+
   const num=counts[role]=(counts[role]||0)+1
   const stem=role==='Controller'?name:name+role+(num>1?num:'')
   data[0]._name=stem;data[1]._name=stem
-  if(!scripts[role]){
-   const u=crypto.randomUUID(),js=name+'/'+name+role+'.js'
-   scripts[role]=classId(u);files[js]=fs.readFileSync(__dirname+'/signin.txt')
+  const target={uuid,stem,ids:localNodes.map(ix=>data[data[map.get(ix)]._prefab.__id__].fileId)}
+  variants.set(signature,target);trace(target,'keep')
+  const scriptRole=role==='Controller'?role:'Part'
+  if(!scripts[scriptRole]){
+   const u=crypto.randomUUID(),js=name+'/'+name+scriptRole+'.js'
+   scripts[scriptRole]=classId(u);files[js]=fs.readFileSync(__dirname+'/signin.txt')
    put(js+'.meta',{ver:'1.0.5',uuid:u,importer:'javascript',isPlugin:false,loadPluginInWeb:true,loadPluginInNative:true,loadPluginInEditor:false,subMetas:{}})
   }
 
-  data[1]._components.push(r(data.push({__type__:scripts[role],node:r(1),_enabled:true,role,pieces,mounts,labels:data.map((x,i)=>x.__type__==='cc.Label'?r(i):null).filter(Boolean)})-1))
+  data[1]._components.push(r(data.push({__type__:scripts[scriptRole],node:r(1),_enabled:true,role,pieces,mounts,labels:data.map((x,i)=>x.__type__==='cc.Label'?r(i):null).filter(Boolean)})-1))
   const path=name+'/'+stem+'.prefab';put(path,data);put(path+'.meta',{...base,uuid})
   return {uuid,pose,caption}
  }
  emit(root)
- return {ok:true,url:commit(project,name,files),images:Object.keys(files).filter(k=>k.endsWith('.png')).length,states:pages.length}
+ return {ok:true,components:['CheckInStates'],mapping,url:commit(project,name,files),images:Object.keys(files).filter(k=>k.endsWith('.png')).length,states:pages.length}
 }

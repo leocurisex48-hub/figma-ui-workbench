@@ -3,7 +3,9 @@ const fs=require('fs'),crypto=require('crypto'),{classId}=require('./modules/p08
 module.exports=function split(a,files,name,desc,links,states,ref){
  const key=name+'/'+name+'.prefab',base=JSON.parse(files[key+'.meta']),scripts={}
  const id=n=>ref(n).__id__,r=i=>({__id__:i}),put=(k,v)=>files[k]=Buffer.from(JSON.stringify(v))
+ const mapping=new Map()
  function script(role){
+  if(role!=='Controller')role='Part'
   if(!scripts[role]){
    const uuid=crypto.randomUUID(),path=name+'/'+name+role+'.js'
    files[path]=fs.readFileSync(__dirname+'/'+(role==='Controller'?'tasks':'part')+'.txt')
@@ -73,6 +75,7 @@ module.exports=function split(a,files,name,desc,links,states,ref){
    const at=template.indexOf(i),src=current&&a[id(current)],base=a[i]
    if(!src){parts[at]=null;return}
    used.add(current)
+   mapping.set(current.fid,{id:current.fid,prefab:name+role,fileId:a[base._prefab.__id__].fileId,action:'template'})
    const comp=(n,t)=>n._components.map(c=>a[c.__id__]).find(c=>c.__type__==='cc.'+t)
    const l=comp(src,'Label'),f=comp(src,'Sprite')?._spriteFrame,o=comp(src,'LabelOutline')
    if(!!l!==!!comp(base,'Label'))throw Error('文字结构变化 '+current.name)
@@ -190,4 +193,5 @@ module.exports=function split(a,files,name,desc,links,states,ref){
  pageData.at(-1).initial=JSON.stringify(desc[0].models.slice(1).map(m=>({...m,places:[]})))
  put(templates.PagePath,pageData)
  extract(1,'Controller',[{...page,top:id(first.p)}])
+ return Array.from(mapping.values())
 }

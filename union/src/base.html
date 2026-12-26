@@ -55,6 +55,51 @@ header,footer,nav{flex-shrink:0}
 </style><dialog id="singleDialog"><form method="dialog" class="row"><b id="singleName"></b><button class="push">关闭</button></form><canvas id="singleCanvas"></canvas></dialog>
 <dialog id="coverageDialog"><form method="dialog" class="row"><b>遮挡检查</b><button class="push">关闭</button></form><p id="overlapInfo"></p><div id="overlaps"></div></dialog><div hidden id="nodeMenu"></div>
 <style>
+#designCheck:not([hidden])+#layerNote:not([hidden])>details+button:last-child{display:none}
+@media(max-width:940px){#stats{margin-inline:-5px;font-size:12px;white-space:pre;overflow-x:auto}}
+#designCheck[hidden],#props [hidden]{display:none!important}
+#designCheck{flex:none;text-align:left;background:#fff4dc;color:#78420c;border:1px solid #efcc90;padding:7px 10px;margin-bottom:6px;overflow-wrap:anywhere;max-height:60px;overflow:auto;font-size:13px;font-weight:600}
+#designCheck:focus-visible,#tree button:focus-visible{outline:2px solid var(--p);outline-offset:-2px}
+#right{padding:12px 12px 0}
+#tree{height:35%;min-height:90px;margin:6px 0}
+#props{flex:1;min-height:90px;padding-top:9px;scrollbar-gutter:stable}
+#props details{border-top:1px solid #e6e5ef;padding:9px 0;margin-top:9px}
+#props summary{cursor:pointer;color:#5841bc;font-weight:600}
+#props #badge{color:#5032b5;background:#f0edff;border-radius:6px;padding:1px 8px}
+#props #nodeName{margin-bottom:6px}
+#props #textBox{padding:6px 0}
+#tree button.on{background:#ede9ff;font-weight:600}
+#review pre{font:600 15px/1.5 sans-serif}
+.layerIssues>div{border-left:3px solid #dd9437;border-radius:6px}
+#compactBar #personal{order:5}
+#compactBar>strong{overflow:hidden;text-overflow:ellipsis}
+#compactBar button{flex-shrink:0}
+#compareRow:has(#comparePSD:disabled){visibility:hidden}
+#compareRow:has(#comparePSD:disabled)+#stage{top:48px}
+#props #components>b{display:none}
+#right #props summary{font-size:13px}
+#props #layerReview{margin:4px 0}
+#props #dims{margin-top:8px}
+#props #nodeName{padding:7px}
+#right #props>label{margin:6px 0 4px}
+#compactBar #moreTools{order:6}
+#compactBar #bridgeBtn{margin-left:auto}
+#compactBar #openFile{order:0}
+#compactBar #p14template{order:3}
+#compactBar #previewLast{order:4}
+#compactBar :is(#undo,#redo,#merge){order:2}
+@media(max-width:940px){
+ #compactBar>strong{display:block!important;font-size:13px}
+ #compactBar>i{display:none}
+ #compactBar{overflow-x:auto}
+ #right{padding:8px 9px 0}
+ main{grid-template-columns:155px minmax(0,1fr) 272px}
+ main>aside:first-child{padding:12px 8px}
+ #right #tree{height:31%}
+ #right #layerNote{max-height:85px!important}
+ #right #props{scrollbar-gutter:auto}
+ #compactBar button{font-size:12px!important}
+}
 #compactBar{position:relative;height:60px;flex-wrap:nowrap;gap:8px;padding:0 16px;white-space:nowrap}
 #compactBar small,#compactBar [hidden],#toolbox[hidden],#toolbox [hidden]{display:none!important}
 #bridgeBtn{margin-left:auto;border:none;background:#f3f1ff}
@@ -73,10 +118,10 @@ header,footer,nav{flex-shrink:0}
 <div hidden id="requests" style="padding:9px;background:#fff1ba"></div><nav><button id="bridgeBtn" style="color:#5841bc">本地桥接</button><button id="practice">层级练习</button><button id="undo">↶ 撤销</button><button id="redo">↷ 重做</button><button id="group">新建分组</button><button id="lift">解除分组</button><button id="merge">合并切图</button><button id="optimize">智能优化</button><button id="restore" class="push">还原原稿</button></nav>
 <main><aside><h3>原始图层 <small id="rawCount"></small></h3><div id="raw"></div><hr><small>资源统计</small><p id="stats"></p><p class="muted">拖入 .fui.json 文件打开设计包。也可从 Figma 链接读取画框。</p></aside>
 <section><div class="row" id="bar"><b id="title"></b><small id="size" class="push"></small></div><div id="compareRow"><button id="comparePSD" disabled>原稿切换</button><input id="mixPSD" type="range" min="0" max="100" value="0" disabled><span id="mixValue">工作台</span></div><div id="stage"><div id="surface"><canvas id="view"></canvas></div></div><div class="row" id="zoom"><button id="minus">−</button><small id="ratio"></small><button id="plus">＋</button><button id="actualSize">100%</button><button id="fit">适应</button></div></section>
-<aside id="right"><h3>导出层级 <small id="count"></small></h3><div class="row"><input type="search" id="findNode" placeholder="搜索节点 · 右键更多操作"><button id="removeNode">删除</button></div><select id="newType" aria-label="新建子节点"><option value="">＋ 新建子节点</option><option>Node</option><option>Label</option><option>Sprite</option><option>Button</option></select><div id="tree"></div><div id="props"><div class="row"><b>图层属性</b><small id="badge" class="push"></small></div><label>节点名称</label><input id="nodeName"><div id="components"><b>组件管理</b><div class="row"><select id="renderer" aria-label="显示组件"><option value="node">Node</option><option value="sprite">Sprite</option><option value="text">Label</option></select><button id="pickImage">项目图片</button><button id="resetImage">还原</button></div>
+<aside id="right"><button id="designCheck" hidden></button><div hidden id="layerNote" style="white-space:pre-wrap;user-select:text;overflow:auto;overflow-wrap:anywhere;max-height:120px;background:#fff1d2;color:#603900"></div><h3>导出层级 <small id="count"></small></h3><div class="row"><input type="search" id="findNode" placeholder="搜索节点 · 右键更多操作"><button id="removeNode">删除</button></div><select id="newType" aria-label="新建子节点"><option value="">＋ 新建子节点</option><option>Node</option><option>Label</option><option>Sprite</option><option>Button</option></select><div id="tree"></div><div id="props"><div class="row"><b>图层属性</b><small id="badge" class="push"></small></div><label>节点名称</label><input id="nodeName"><div id="components"><b>组件管理</b><div class="row"><select id="renderer" aria-label="显示组件"><option value="node">Node</option><option value="sprite">Sprite</option><option value="text">Label</option></select><button id="pickImage">项目图片</button><button id="resetImage">还原</button></div>
 <div id="imageInfo"></div><div class="row"><label><input type="checkbox" id="blockInput"> 阻挡触摸</label><label title="矩形遮罩在 Creator 中生效"><input type="checkbox" id="maskComp"> Mask</label></div>
 <label><input id="snapEnabled" type="checkbox" checked> 辅助线吸附 · Alt 临时关闭</label><small>拖动移动 · 拖控制点缩放 · Shift 等比 · Esc 取消</small></div><div id="layerReview"><div id="sourceSize"></div><button id="isolate">单层预览</button> <button id="occlusion">遮挡检查</button></div><div id="dims" class="muted"><label>位置 X<input id="dim_x" type="number" min="-999999" max="999999" step="any"></label><label>位置 Y<input id="dim_y" type="number" min="-999999" max="999999" step="any"></label><label>宽度<input id="dim_w" type="number" min="0.001" max="999999" step="any"></label><label>高度<input id="dim_h" type="number" min="0.001" max="999999" step="any"></label><label>锚点 X<input id="dim_ax" type="number" min="0" max="1" step="any"></label><label>锚点 Y<input id="dim_ay" type="number" min="0" max="1" step="any"></label><label>透明度<input id="dim_alpha" type="number" min="0" max="255" step="1"></label><label style="align-self:center"><input type="checkbox" id="aspect"> 等比</label><button id="centerNode">父级居中</button><button id="fitParent">铺满父级</button></div><div id="textBox"><div id="textStyle"><label>颜色<input id="labelColor" type="color"></label><label>行高<input type="number" min="1" max="4096" step="any" id="labelLine"></label><label>对齐<select id="labelAlign"><option value="0">左</option><option value="1">中</option><option value="2">右</option></select></label></div><label>显示文案</label><textarea rows="2" id="copy"></textarea><label>字号</label><input id="font" type="number" min="1" max="512"></div><label><input type="checkbox" id="active"> 默认显示 Active</label><label><input type="checkbox" id="btn"> 添加 Button 组件</label><label><input type="checkbox" id="omit"> 排除本层及子层</label><hr><b>导出设置</b><label>Prefab 文件名</label><input id="output"><p class="muted">ZIP 包含 Prefab、PNG 和配套 .meta。每次生成新 UUID，请解压到新的 assets 子目录。</p><p id="warn" class="muted"></p></div></aside></main>
-<dialog id="plan"><h3 id="planTitle"></h3><p id="details"></p><div class="row"><button id="cancelPlan" class="push">取消</button><button id="applyPlan" class="primary">确认应用</button></div></dialog><footer><span id="note" role="status"></span><span class="push">●　本地工作台　 /　v0.9</span></footer>
+<dialog id="plan"><h3 id="planTitle"></h3><p id="details"></p><div class="row"><button id="cancelPlan" class="push">取消</button><button id="applyPlan" class="primary">确认应用</button></div></dialog><footer><span id="note" role="status"></span><span class="push">●　本地工作台</span></footer>
 <dialog id="bridgeDialog">
 <h3>Figma 本地桥接</h3>
 <p class="muted">先运行 Start-Bridge.cmd。在插件和这里输入同一个配对码。只接收本机最近一次发送的选区，导入会替换当前编辑。</p>
@@ -401,7 +446,7 @@ async function load(data,isDemo=false,signal,guard){
   originalPSD=reference;pixelMode=false;
   $('mixPSD').disabled=$('comparePSD').disabled=!reference;
   $('mixPSD').value=0;$('mixValue').textContent='工作台';canvas.style.pointerEvents='auto';
-  root=next;autoBase=isDemo?root:null;layers=list;zoom=1;startEditor(data,images);
+  $('layerNote').hidden=true;root=next;queueDesignCheck();autoBase=isDemo?root:null;layers=list;zoom=1;startEditor(data,images);
   const supplied=typeof data.output==='string'?data.output.trim():''
   const native=!root.fid||root.designSource?.startsWith('psd:')
   $('output').value=native?safeName(supplied||root.name):suggestOutput(root,supplied)
@@ -410,6 +455,252 @@ async function load(data,isDemo=false,signal,guard){
   $('warn').textContent=Array.isArray(data.warnings)?data.warnings.join('\n'):'';
   select(layers[0]);show(isDemo?'已载入内置示例，可直接试导出':'设计包已载入');
 }
+const diagnoseLayers=(()=>{const all=n=>[n,...n.children.flatMap(all)]
+const clean=n=>n.name.trim().replace(/\s*\[(?:selected|初选)\]$/i,'')
+const key=n=>clean(n).replace(/^(?:tab|toggle|页签|page|页面)[_ :：-]+|^(?:tab|toggle|页签|page|页面)(?=.)/i,'').replace(/Tab$/i,'').trim().toLowerCase()
+const find=(n,re)=>n.children.filter(c=>re.test(c.name))
+function plan(root,report=()=>{}){
+ const groups=[],shown=n=>n.active!==false&&n.visible!==false
+ for(const scope of all(root)){
+  const g=find(scope,/^(tabs|benefitTabs|页签组|页签)$/i)
+  const buttons=[scope,...find(scope,/^btns$/i)].flatMap(parent=>find(parent,/^(btnClose|btnCancel|btnConfirm|关闭按钮|\[close\]|\[action:[^\]]+\])(?:\s+\[button\])?$/i))
+  const plain=!g.length&&find(scope,/^(list|列表)$/i).some(l=>l.children.some(r=>/^item[:：]all[:：]/i.test(r.name)))
+  if(!plain&&!g.length&&!(buttons.length&&/^(popup|dialog|弹窗)$/i.test(scope.name)))continue
+  let problems=0,first=''
+  const note=(n,msg)=>{problems++;if(!first)first=scope.name+' / '+n.name+' · '+msg;report(n,msg)}
+  const fail=(s,n=scope)=>{report(n,s);throw Error(scope.name+' / '+s+'。请修正命名或用原生导出保留原稿')}
+  if(g.length&&!shown(g[0]))fail('页签组被隐藏');if(g.length>1)fail('多个 tabs 请分父层')
+  if(new Set(buttons.map(n=>n.name.replace(/\s+\[button\]$/i,'').toLowerCase())).size!==buttons.length)fail('按钮重名')
+  const tabs=g.length?g[0].children:[],keys=tabs.map(key),pages=find(scope,/^(page|页面).+/i).filter(n=>!/^pages$/i.test(n.name)).concat(find(scope,/^pages$/i).flatMap(n=>n.children)),lists=find(scope,/^(list|列表)$/i)
+  const pairs=tabs.map(t=>[find(t,/^normal$/i)[0],find(t,/^(checkMark)$/i)[0]])
+  let initial=tabs.map((t,i)=>/\[(?:selected|初选)\]$/i.test(t.name)?i:-1).filter(i=>i>=0)
+  if(g.length){
+   for(const t of tabs)if(find(t,/^pressed$/i).length)fail(t.name+" 的 pressed 是按下反馈，只有持续选中图才能标 checkMark",t)
+   const start=problems
+   tabs.forEach((t,i)=>{
+    if(!shown(t))note(t,'整项隐藏，请确认是否参与并显示该项')
+    if(!(/^(tab|toggle|页签).+/i.test(t.name)||/Tab$/i.test(clean(t))))note(t,'页签请改为 tab'+clean(t)+'。切换独立页面时，正文用 page'+clean(t)+'。普通按钮请移出页签组')
+    for(const n of all(t))if(n.button||/\[(button|checkbox|radio|action|操作|按钮|单选|复选|switch|click)(?:[:：][^\]]*)?\]/i.test(n.name))note(n,'动作与互斥页签冲突，请移出独立按钮或去除动作标记')
+    for(const label of ['normal','checkMark']){
+     const found=t.children.filter(c=>c.name.toLowerCase()===label.toLowerCase())
+     if(!found.length)note(t,'未收到直接子层 '+label+'，请补齐或检查隐藏、合图和父层嵌套')
+     for(const c of found.slice(1))note(c,'重复 '+label+'，请仅保留一个')
+    }
+    for(const c of t.children)if(!/^(normal|checkMark|dot|redDot|红点|提示点|badge|hintDot|icon|tips)$/i.test(c.name))note(c,'多余直接子层，请放入对应状态内，检查父框填充')
+    if(keys.indexOf(keys[i])!==i)note(t,'页签键重复，请与对应页面一起改名')
+    if(initial.length>1&&initial.includes(i))note(t,'初选重复，只保留一个 [初选]')
+   })
+   if(problems>start)throw Error(first)
+   if(tabs.length<2||new Set(keys).size!==keys.length||keys.includes(''))fail('页签至少两项且键唯一')
+   tabs.forEach((t,i)=>{if(!shown(t)||!(/^(tab|toggle|页签).+/i.test(t.name)||/Tab$/i.test(clean(t)))||t.button||/\[(button|checkbox|radio)\]/i.test(t.name)||t.children.filter(x=>!/^(dot|redDot|红点|提示点|badge|hintDot|icon|tips)$/i.test(x.name)).length!==2||pairs[i].some(x=>!x)||all(t).some(x=>x.button))fail(t.name+' 需只有 normal 和 checkMark，不能兼作按钮')})
+   for(const [i,t] of tabs.entries()){
+    if(find(t,/^(dot|redDot|红点|提示点|badge|hintDot)$/i).length>1)fail(t.name+' 提示点重复',t)
+    for(const u of tabs.slice(i+1)){
+     const overlap=(p,l)=>Math.max(0,Math.min(t[p]+t[l],u[p]+u[l])-Math.max(t[p],u[p]))
+     if(overlap('x','w')*overlap('y','h')>=0.9*Math.min(t.w*t.h,u.w*u.h))fail(t.name+' 与 '+u.name+' 热区重合，请分开点击区域',t)
+    }
+   }
+   const visibleChecks=[]
+   pairs.forEach(([n,c],i)=>{
+    const t=tabs[i]
+    if(/[[【]/.test(clean(t))||all(t).some(x=>x.button||/\[(?:button|action|checkbox|radio|switch|click|按钮|操作|单选|复选)(?:[:：][^\]]*)?\]/i.test(x.name))||t.checked!=null||t.action!=null)fail(t.name+' 操作与页签冲突',t)
+    if(!shown(n)&&!shown(c))fail(t.name+' 双态同时隐藏',t)
+    if(shown(c))visibleChecks.push(i)
+    for(const [pos,size] of [['x','w'],['y','h']]){
+     if(![n[pos],c[pos],n[size],c[size]].every(Number.isFinite)||Math.min(n[size],c[size])<=0||Math.min(n[pos]+n[size],c[pos]+c[size])-Math.max(n[pos],c[pos])<0.85*Math.max(n[size],c[size]))fail(t.name+' 两态需同位同尺寸',t)
+    }
+   })
+   if(visibleChecks.length>1||initial.length&&visibleChecks.length&&visibleChecks[0]!==initial[0])fail('初选与可见状态冲突',tabs[visibleChecks[0]])
+   if(!initial.length)initial=visibleChecks
+   const wrappers=find(scope,/^pages$/i)
+   if(wrappers.some(n=>!shown(n))||wrappers.length&&pages.length!==wrappers[0].children.length||[g[0],...pages,...lists].some(n=>n.button||n.action||/\[(button|action|checkbox|radio)/i.test(n.name)))fail('目标隐藏、混用或冲突')
+   if(find(scope,/^pages$/i).length>1||find(scope,/^pages$/i).some(n=>!n.children.length||n.children.some(c=>!/^page.+/i.test(c.name))))fail('pages 内需 page键')
+   if(initial.length!==1)fail('请只给一项加 [初选]',g[0])
+   if(pages.length&&lists.length||lists.length>1)fail('页面与筛选列表需分父层')
+   if(pages.length&&(pages.length!==keys.length||keys.some(k=>pages.filter(p=>key(p)===k).length!==1)))fail('page 键须一一对应 '+keys.join(','))
+  }
+  if(plain&&lists.length!==1)fail('同一父层只能有一个独立列表')
+  if(plain)keys.push('all')
+  const rows=(g.length||plain)?lists[0]?.children||[]:[],detail=find(scope,/^(detail|详情)$/i)
+  if(lists.some(l=>!shown(l))||rows.some(n=>!shown(n)))fail('列表或卡片隐藏，请确认参与范围')
+  if(rows.length&&(!rows.every(r=>/^item[:：][^:：]+[:：][^:：]+$/i.test(r.name)&&keys.includes(r.name.split(/[:：]/)[1].toLowerCase()))||new Set(rows.map(r=>r.name.split(/[:：]/)[2])).size!==rows.length))fail('列表项请用 item:页签键:唯一名称',lists[0])
+  if(detail.length>1)fail('详情重复')
+  const title=n=>find(n,/^(title|标题)$/i).filter(c=>c.kind==='text')
+  if(rows.length&&[...rows,...detail].some(n=>title(n).length!==1))fail('详情和每项各需一个 title 文本',[...rows,...detail].find(n=>title(n).length!==1))
+  const closes=detail.length?find(detail[0],/^btnClose(?:\s+\[button\])?$/i):[]
+  if(rows.length&&detail.length&&closes.length!==1)fail('详情需一个 btnClose',detail[0])
+  groups.push({scope,tabs,keys,pairs,initial:initial[0]||0,pages:tabs.length&&pages.length?keys.map(k=>pages.find(p=>key(p)===k)):[],buttons,rows,detail:rows.length?detail:[],titles:rows.length?[...rows,...detail].map(n=>title(n)[0]):[],closes:rows.length?closes:[]})
+ }
+ return groups
+}
+function specialized(root,report){
+ const match=(n,re)=>n.children.filter(c=>re.test(c.name))
+ const one=(n,re,label)=>{
+  const a=match(n,re)
+  if(a.length!==1)report(a[1]||n,(a.length?'重复':'缺少')+label+'，请在 '+n.name+' 下保留一个直接子层')
+  return a[0]
+ }
+ const state=(t,gift)=>{
+  for(const k of ['normal','checkMark']){
+   const n=one(t,new RegExp('^'+k+'$','i'),k)
+   if(n&&gift&&n.active===false)report(n,'礼包专用模板两态均需显示，请恢复可见')
+  }
+  if(t.button||t.children.length!==2)report(t,'请只放 normal 和 checkMark，移出按钮或额外装饰')
+ }
+ const tabs=(g,gift)=>{
+  if(!g)return
+  if(g.children.length<2||g.children.filter(t=>/\[初选\]/.test(t.name)||gift&&/\[selected\]/i.test(t.name)).length!==1)report(g,'至少两个页签，恰好一个标 [初选]')
+  for(const t of g.children)state(t,gift)
+ }
+ const task=n=>match(n,/任务列表$/).length
+ const pages=task(root)?[root]:root.children.filter(task)
+ if(pages.length){
+  for(const p of pages){
+   tabs(one(p,/^(tabs|页签)$/i,'tabs'),false)
+   const close=one(p,/^(关闭|btnClose)\s*\[button\]$/i,'关闭 [button]')
+   if(close&&!close.button)report(close,'关闭层需标 [button] 并重新发送')
+   one(p,/任务列表$/,'任务列表')
+  }
+  return true
+ }
+ if(root.children.length>1&&root.children.every(p=>match(p,/^Dialog$/).some(d=>match(d,/^CheckInContent$/).length))){
+  for(const p of root.children){
+   const content=one(one(p,/^Dialog$/,'Dialog'),/^CheckInContent$/,'CheckInContent')
+   one(content,/^SignButton$/,'SignButton')
+   const rewards=one(content,/^Rewards$/,'Rewards')
+   if(rewards&&all(rewards).filter(n=>/^Day_\d+$/.test(n.name)).length<2)report(rewards,'请核对 Day_数字 奖励项，至少两项')
+  }
+  return true
+ }
+ const main=match(root,/(主界面|首页|^main)$/i)[0],detail=match(root,/(详情|详情页|^detail)$/i)[0]
+ if(main&&detail&&/(系统|System)$/i.test(root.name.trim())){
+  const unique=(p,re,label)=>{
+   const a=all(p).filter(n=>re.test(n.name))
+   if(a.length!==1)report(a[1]||p,'请在 '+p.name+' 保留唯一的'+label)
+   return a[0]
+  }
+  const list=unique(main,/(列表|^list)$/i,'列表')
+  unique(detail,/^(关闭|btnClose)$/i,'关闭')
+  unique(detail,/^(领取|购买|操作|btnAction)$/i,'操作（领取或购买）')
+  for(const c of [detail,...(list?list.children.filter(n=>n.name!=='数据行'):[])]){
+   for(const [re,label] of [[/^(标题|名称|lb_title)$/i,'标题'],[/^(状态|状态文字|lb_status)$/i,'状态']]){
+    const n=unique(c,re,label)
+    if(n&&n.kind!=='text')report(n,label+'请用单样式纯色文本，勿合图')
+   }
+  }
+  for(const g of all(main).filter(n=>/^tabs$/i.test(n.name)))tabs(g,true)
+  return true
+ }
+ return false
+}
+function diagnose(root){
+ const issues=[]
+ function report(node,reason){
+  if(issues.length>=60){issues[0].limited=true;return}
+  const path=[],indices=[]
+  function visit(n,parent){
+   const same=parent?parent.children.filter(c=>c.name===n.name):[n]
+   path.push((/[\/\r\n\\]/.test(n.name)?JSON.stringify(n.name):n.name)+(same.length>1?'（同名第'+(same.indexOf(n)+1)+'项）':''))
+   if(n===node)return true
+   for(const [i,c] of n.children.entries()){
+    indices.push(i)
+    if(visit(c,n))return true
+    indices.pop()
+   }
+   path.pop()
+  }
+  if(visit(root))issues.push({code:'DESIGN_CHECK',severity:'warning',path:path.join(' / '),indices,fid:node.fid||'',reason,total:node.children.length,children:node.children.slice(0,12).map(c=>c.name)})
+ }
+ try{if(!specialized(root,report))plan(root,report)}catch(e){if(!issues.length)throw e}
+ return issues
+}
+return diagnose})()
+window.checkDesign=n=>!n||!n.fid||n.designSource?.startsWith('psd:')?[]:diagnoseLayers(n)
+let pendingCheck
+function queueDesignCheck(){
+ const button=$('designCheck')
+ if(!button)return
+ button.hidden=true;button.onclick=null;clearTimeout(pendingCheck)
+ pendingCheck=setTimeout(()=>{
+  const source=root,issues=window.checkDesign(source)
+  if(!issues.length)return
+  button.textContent='检查图层 · '+issues.length+(issues[0].limited?'+':'')+' 项建议'
+  button.hidden=false
+  button.onclick=()=>{
+   if(source!==root)return
+   const d=$('review')
+   if(!d)return
+   d.querySelector('.layerIssues')?.remove();$('saveDraft').hidden=true
+   showIssues(d,issues,source);d.showModal()
+  }
+ },100)
+}
+function showIssues(host,issues,source){
+ if(!issues?.length)return
+ const signature=()=>JSON.stringify(source,(k,v)=>k==='png'?undefined:v)
+ const snapshot=signature()
+ const panel=document.createElement('div')
+ panel.className='layerIssues'
+ panel.style.cssText='max-height:54vh;overflow:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left'
+ if(issues[0].limited){
+  const limit=document.createElement('p')
+  limit.textContent='仅列前 60 项，仍有其他问题。请修正后重新检查。';panel.append(limit)
+ }
+ for(const issue of issues){
+  const row=document.createElement('div'),btn=document.createElement('button'),text=document.createElement('div')
+  const get=()=>issue.indices.reduce((n,i)=>n?.children[i],source)
+  const target=get()
+  const title='检查图层 · '+issues.length+' 个问题'+(issues[0].limited?'（还有更多）':'')
+  const simple=issue.reason.startsWith('页签请改为')?target.name+' 改名为 tab'+target.name.replace(/ +\[初选\]$/,''):target.name+' · '+issue.reason
+  const locationText=issue.path+(issue.fid?' · ID '+JSON.stringify(issue.fid):'')
+  const caption=locationText+'\n'+issue.reason
+  row.style.cssText='padding:9px;background:#fff4df;color:#563503;margin:5px 0;white-space:pre-wrap;user-select:text'
+  const label=document.createElement('strong')
+  label.textContent=target.name+' · '+issue.reason
+  label.style.cssText='display:block;margin-bottom:5px;line-height:1.6'
+  text.style.cssText='color:#675f55;font-size:13px;line-height:1.6;margin-bottom:6px'
+  text.textContent=locationText+'\n直接子层：'+(issue.children.map(x=>/[\n\r、]/.test(x)?JSON.stringify(x):x).join('、')||'无')+(issue.total>12?'（仅列前 12 项，共 '+issue.total+' 项，请展开图层树查看）':'')
+  btn.textContent='定位图层'
+  btn.onclick=()=>{
+   if(root!==source||!target||!issue.fid||get()!==target||target.fid!==issue.fid||layers.filter(x=>x.n.fid===issue.fid).length!==1||snapshot!==signature()){
+    btn.textContent='图层已变或标识无效，请重新检查';return
+   }
+   const e=layers.find(x=>x.n===target)
+   if(!e)return
+   for(const id of ['review','p08','destination'])if($(id)?.open)$(id).close()
+   $('findNode').value=''
+   for(let p=e.parent;p;p=p.parent)folded.delete(p.n)
+   pixelMode=false;zoom=1;select(e);e.row.scrollIntoView({block:'center'});e.row.focus({preventScroll:true})
+   e.row.animate([{background:'#ffcd75'},{background:'#fff2c9'}],{duration:1400})
+   const note=$('layerNote')
+   note.replaceChildren()
+   const close=document.createElement('button')
+   close.textContent='×';close.onclick=()=>note.hidden=true
+   const detail=document.createElement('details'),summary=document.createElement('summary')
+   summary.textContent='路径与 ID';detail.append(summary,caption)
+   close.style.float='right';note.append(close,simple,detail)
+   if(issues.length>1){
+    const more=document.createElement('button');more.textContent='查看全部 '+issues.length+' 项'
+    more.onclick=()=>{if(root===source){const d=$('review');d.querySelector('pre').textContent=title;d.querySelector('.layerIssues')?.remove();d.append(panel);d.showModal()}}
+    note.append(more)
+   }
+   note.style.flex='0 0 auto';note.style.padding='7px';note.style.fontSize='12px';note.hidden=false;e.row.scrollIntoView({block:'center'})
+   const box=canvas.getBoundingClientRect(),stage=$('stage'),r=stage.getBoundingClientRect()
+   stage.scrollLeft+=box.left-r.left+(target.x-root.x+target.w/2)*box.width/root.w-r.width/2
+   stage.scrollTop+=box.top-r.top+(target.y-root.y+target.h/2)*box.height/root.h-r.height/2
+  }
+  row.append(label,text,btn);panel.append(row)
+ }
+ if(host.id==='p08'){
+  const hint=document.createElement('strong');hint.textContent='普通一键交互检查（不改变模板比较结果）'
+  panel.prepend(hint);host.prepend(panel);host.scrollTop=0
+  }else{
+  host.querySelector('pre').textContent='检查图层 · '+issues.length+' 个问题'+(issues[0].limited?'（还有更多）':'')
+  host.querySelector('button[onclick]').style.float='right'
+  const tip=document.createElement('p');tip.textContent='自动生成请回 Figma 修改后重发。工作台手改会保留编辑，改走原生生成。';panel.prepend(tip);host.append(panel)
+ }
+}
+
 function select(e,event){
   e=choose(e,event);
   selected=e;const n=e.n;
@@ -689,10 +980,10 @@ function metrics(){
   return '\n最大深度 '+Math.max(...visible.map(e=>e.depth+1))+' 层　按钮 '+visible.filter(e=>e.n.button).length+' 个';
 }
 function snapshot(){return {tree:cloneTree(root),index:layers.indexOf(selected)}}
-function record(){
+function record(){queueDesignCheck();
   undoStack.push(snapshot());if(undoStack.length>30)undoStack.shift();redoStack=[];
 }
-function rebuild(focus){
+function rebuild(focus){queueDesignCheck();$('layerNote').hidden=true;
   validate({version:1,root});
   layers=[];
   function walk(n,parent,depth){
@@ -717,7 +1008,7 @@ $('undo').onclick=()=>travel(undoStack,redoStack);
 $('redo').onclick=()=>travel(redoStack,undoStack);
 for(const id of ['nodeName','copy','font','btn','omit']){
   const el=$(id),event=el.type==='checkbox'||id==='font'?'onchange':'oninput',handler=el[event];
-  el[event]=e=>{record();handler(e);$('undo').disabled=false;$('redo').disabled=true};
+  el[event]=e=>{record();$('layerNote').hidden=true;handler(e);$('undo').disabled=false;$('redo').disabled=true};
 }
 window.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.target.matches('input,textarea,select')||!(e.ctrlKey||e.metaKey))return;
@@ -733,7 +1024,15 @@ function bindRow(b,e){
     arrow.textContent=folded.has(e.n)?'▸':'▾';
     arrow.onclick=event=>{event.stopPropagation();toggleFold(e.n);refresh()};
   }
-  b.onclick=event=>select(e,event);b.draggable=!!e.parent;
+  b.onclick=event=>{
+    select(e,event)
+    if(selected!==e||picked.size!==1)return
+    const box=canvas.getBoundingClientRect(),stage=$('stage'),r=stage.getBoundingClientRect()
+    stage.scrollLeft+=box.left-r.left+(e.n.x-root.x+e.n.w/2)*box.width/root.w-r.width/2
+    stage.scrollTop+=box.top-r.top+(e.n.y-root.y+e.n.h/2)*box.height/root.h-r.height/2
+    $('props').scrollTop=0
+    $('raw').querySelector('.on')?.scrollIntoView({block:'nearest'})
+  };b.draggable=!!e.parent;
   b.ondragstart=event=>{dragged=e;event.dataTransfer.setData('text/plain',e.n.name)};
   const clear=()=>b.classList.remove('before','after','inside');
   const zone=event=>{
@@ -1411,11 +1710,66 @@ window.addEventListener('message',function setup(e){
   if(e.source!==parent||e.data!=='creator-port'||!e.ports[0])return;
   window.removeEventListener('message',setup);
   const port=e.ports[0],calls=new Map();
-  let serialId=0,latest,plan;
+  let serialId=0,latest,plan,pngWire=false;
+  const wire=(()=>{const exports={};
+'use strict'
+// Only the private process channel uses this envelope. Keep PNG key order for token parity.
+function transform(request,refs,decode){
+ const bad=()=>{throw Error('图片传输索引或大小异常，请重新发送')}
+ const seen=new Map(),previous=[],taken=new Set()
+ let bytes=0
+ function walk(node,depth){
+  if(!node||!Array.isArray(node.children)||previous.length>=10000||depth>80)bad()
+  const copy={...node},i=previous.length
+  if(decode&&Object.prototype.hasOwnProperty.call(refs,i)){
+   const j=refs[i]
+   if(copy.png!==''||!Number.isInteger(j)||j<0||j>=i||typeof previous[j]!=='string'||!previous[j])bad()
+   copy.png=previous[j];taken.add(i)
+  }
+  const value=copy.png
+  if(typeof value==='string'&&value){
+   bytes+=/[^\x00-\x7F]/.test(value)?new TextEncoder().encode(value).length:value.length
+   if(bytes>100*1024*1024)bad()
+   if(!decode){
+    if(seen.has(value)){refs[i]=seen.get(value);copy.png=''}
+    else seen.set(value,i)
+   }
+  }
+  previous.push(value)
+  copy.children=node.children.map(c=>walk(c,depth+1))
+  return copy
+ }
+ const root=walk(request.snapshot.root,0)
+ if(decode&&taken.size!==Object.keys(refs).length)bad()
+ return {...request,snapshot:{...request.snapshot,root}}
+}
+exports.encode=q=>{
+ if(Array.isArray(q))throw Error('请求格式无效')
+ if(q.quick&&Array.isArray(q.snapshot)){
+  const [version,snapshot,refs]=q.snapshot
+  if(version!=='png-v1'||q.snapshot.length!==3)throw Error('快照格式无效')
+  return [version,{...q,snapshot},refs]
+ }
+ if(!q.quick||!q.snapshot||!q.snapshot.root)return q
+ const refs=Object.create(null)
+ return ['png-v1',transform(q,refs,false),refs]
+}
+exports.decode=wire=>{
+ if(!Array.isArray(wire))return wire
+ if(wire.length!==3||wire[0]!=='png-v1'||!wire[2]||typeof wire[2]!=='object'||Array.isArray(wire[2]))throw Error('请求格式无效')
+ return transform(wire[1],wire[2],true)
+}
+
+  return exports})()
+
   function rpc(action,args={}){
     return new Promise((resolve,reject)=>{
       const id=++serialId;
-      calls.set(id,{resolve,reject});
+      if(action==='p09'&&pngWire&&args.quick&&args.snapshot?.root){
+        const packed=wire.encode(args)
+        if(Array.isArray(packed)&&Object.keys(packed[2]).length)args={...args,snapshot:[packed[0],packed[1].snapshot,packed[2]]}
+      }
+      calls.set(id,{resolve,reject,action});
       port.postMessage({id,action,args});
     });
   }
@@ -1423,8 +1777,8 @@ window.addEventListener('message',function setup(e){
     const task=calls.get(id);
     if(!task)return;
     calls.delete(id);
-    if(!result||result.error)task.reject(Error(result?.error||'编辑器未响应'));
-    else task.resolve(result);
+    if(!result||result.error)task.reject(Object.assign(Error(result?.error||'编辑器未响应'),{issues:result?.issues}));
+    else {if(task.action==='init')pngWire=result.pngWire===1;task.resolve(result)}
   };
   setupProjectImages(rpc);
   window.p09rpc=rpc;if(window.loadLocalRules)window.loadLocalRules();installMapping(rpc);
@@ -1432,8 +1786,8 @@ window.addEventListener('message',function setup(e){
   exportButton.insertAdjacentHTML('beforebegin','<button id="zip">ZIP</button><button id="previewLast">预览</button>');
   $('zip').onclick=exportButton.onclick;
   exportButton.textContent='生成 Prefab';
-  exportButton.insertAdjacentHTML('beforebegin','<button id="personal" title="系统父框包含主界面内放列表卡片，另放详情即可一次生成。新建不覆盖。手动调整请用生成 Prefab">一键新建</button><button id="aidraft" title="仅未编辑的系统新建并写入 assets。按住 Shift 点击仅取草稿，不写工程">AI 新建并生成脚本草稿</button><dialog id="review"><button hidden id="saveDraft">下载待审 TS</button><button onclick="this.parentNode.close()">关闭</button><pre></pre></dialog>');
-  const review=text=>{$('saveDraft').hidden=true;const d=$('review');d.querySelector('pre').textContent=text;if(!d.open)d.showModal()}
+  exportButton.insertAdjacentHTML('beforebegin','<button id="personal" title="系统父框包含主界面内放列表卡片，另放详情即可一次生成。新建不覆盖。手动调整请用生成 Prefab">一键新建</button><button id="aidraft" title="仅未编辑的系统新建并写入 assets。按住 Shift 点击仅取草稿，不写工程">AI 新建并生成脚本草稿</button><dialog id="review" style="width:min(650px,86vw);max-height:80vh;overflow:auto"><button hidden id="saveDraft">下载待审 TS</button><button onclick="this.parentNode.close()">关闭</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></dialog>');
+  const review=text=>{$('review').querySelector('.layerIssues')?.remove();$('layerNote').hidden=true;$('saveDraft').hidden=true;const d=$('review');d.querySelector('pre').textContent=text;if(!d.open)d.showModal()}
   $('aidraft').onclick=async e=>{
    if(!e.shiftKey)return createPersonal(true)
    if(!root)return review('请先打开设计包')
@@ -1444,7 +1798,7 @@ window.addEventListener('message',function setup(e){
    }catch(e){review(e.message)}finally{$('aidraft').disabled=false}
   }
   $('personal').onclick=()=>createPersonal(false)
-  async function createPersonal(ai){
+  async function createPersonal(ai){const source=root,revision=layers.slice();
    if($('personal').disabled||$('aidraft').disabled)return
    if(ai&&(!root||window.nativeOnly()||!/(系统|System)$/i.test(root.name.trim())))return review('AI 新建仅支持未编辑的系统父框。按住 Shift 点击 AI 只取草稿，不写工程。')
    if(!root)return $('kitDialog').showModal()
@@ -1467,7 +1821,7 @@ window.addEventListener('message',function setup(e){
        a.download=v.pages[0]+'Draft.ts';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
      }
     }else window.finishTemplate(v)
-   }catch(e){review(e.message+'。未确认成功前请检查资源目录，手动配置可用生成 Prefab。')}finally{$('personal').disabled=$('aidraft').disabled=false}
+   }catch(e){review(e.message+'。未确认成功前请检查资源目录，手动配置可用生成 Prefab。');if(root===source&&layers.length===revision.length&&revision.every((x,i)=>x===layers[i]))showIssues($('review'),e.issues||(/请修正命名或用原生导出|签到|任务|页签|标题|状态|详情|卡片/.test(e.message)?window.checkDesign(source):[]),source)}finally{$('personal').disabled=$('aidraft').disabled=false}
   }
   document.body.insertAdjacentHTML('beforeend',`
     <dialog id="destination">
@@ -1488,7 +1842,7 @@ window.addEventListener('message',function setup(e){
       <div class="row"><button data-mode="locate">定位资源</button><button data-mode="open">打开 Prefab</button>
       <button data-mode="canvas">当前 Canvas</button><button data-mode="selected">选中节点下</button></div>
       <p class="muted">预览仅添加临时实例。选择父节点时可先关闭此窗口，在层级管理器中选中节点后重新点「预览」。</p>
-      <p id="previewMessage"></p>
+      <p id="previewMessage"></p><button id="retryRefresh" hidden data-mode="retry">仅重试刷新</button>
       <div class="row"><button data-mode="clear">清除预览</button><button class="primary push" id="finish">关闭</button></div>
     </dialog>
     <style>
@@ -1507,7 +1861,7 @@ window.addEventListener('message',function setup(e){
   }
   dialog.oninput=paths;
   window.finishTemplate=v=>{
-    latest=v.warning?null:v.url;
+    latest=v.url;$('retryRefresh').hidden=!v.warning;
     $('generated').textContent='主入口 '+v.url+' · '+v.images+' 张图片';
     $('previewMessage').textContent=v.warning||'';
     if(dialog.open)dialog.close();preview.showModal()
@@ -1532,7 +1886,7 @@ window.addEventListener('message',function setup(e){
   $('cancelWrite').onclick=()=>dialog.close();
   write.insertAdjacentHTML('beforebegin','<label>旧版增量原设计包（无快照时必选）<input type="file" accept=".json" id="priorSnapshot"></label>')
   dialog.oncancel=e=>{if(write.disabled)e.preventDefault()};
-  write.onclick=async()=>{
+  write.onclick=async()=>{if(write.disabled)return;
     for(const el of dialog.querySelectorAll('input,select,button'))el.disabled=true;
     $('result').textContent='正在处理，请稍候…';
     try{
@@ -1561,9 +1915,9 @@ window.addEventListener('message',function setup(e){
         if(result.names.length){plan=result;write.textContent='确认替换'}
         return;
       }
-      latest=result.url;$('output').value=$('assetName').value.trim();
-      $('generated').textContent='主入口 '+v.url+' · '+result.images+' 张图片';
-      $('previewMessage').textContent=result.warning||'';
+      plan=null;latest=result.url;$('output').value=$('assetName').value.trim();
+      $('generated').textContent='主入口 '+result.url+' · '+result.images+' 张图片';
+      $('retryRefresh').hidden=!result.warning;$('previewMessage').textContent=result.warning?'资源已写入，请仅重试刷新，勿重复生成。'+result.warning:'';
       if(dialog.open)dialog.close();preview.showModal();
     }catch(e){paths();$('result').textContent=e.message}
     finally{for(const el of dialog.querySelectorAll('input,select,button'))el.disabled=false}
@@ -1571,10 +1925,11 @@ window.addEventListener('message',function setup(e){
   $('finish').onclick=()=>preview.close();
   $('previewLast').onclick=()=>preview.showModal();
   preview.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=async()=>{
-    if(!latest&&btn.dataset.mode!=="clear")return;
+    if(btn.disabled)return;if(!latest&&btn.dataset.mode!=="clear")return;
     btn.disabled=true;
     try{
       const r=await rpc('preview',{mode:btn.dataset.mode,url:latest});
+      if(btn.dataset.mode==='retry')btn.hidden=true;
       $('previewMessage').textContent=r.message;
     }catch(e){$('previewMessage').textContent=e.message}
     finally{btn.disabled=false}
@@ -1599,7 +1954,16 @@ window.addEventListener('message',function setup(e){
   more.setAttribute('aria-controls','toolbox')
   tools.id='toolbox';tools.hidden=true
   tools.setAttribute('aria-label','更多工具')
-  bar.append($('bridgeBtn'),$('openFile'),$('personal'),$('aidraft'),more)
+  const template=document.createElement('button')
+  template.id='p14template';template.textContent='模板与合图'
+  template.onclick=()=>{
+    if(!root||window.nativeOnly())return
+    exportButton.click()
+    if(dialog.open&&!$('p08open').hidden)$('p08open').click()
+  }
+  $('bridgeBtn').textContent='导入 Figma'
+  $('bridgeBtn').setAttribute('aria-label','导入 Figma · 本地桥接')
+  bar.append($('bridgeBtn'),$('openFile'),template,$('personal'),more)
   $('personal').classList.add('primary')
   $('bridgeBtn').title='本地桥接 · 接收 Figma 选区'
   bar.insertAdjacentElement('afterend',tools)
@@ -1607,7 +1971,7 @@ window.addEventListener('message',function setup(e){
   for(const [name,ids] of Object.entries({
    '设计':['importPSD','fromLink','savePack','openMap'],
    '编辑':['undo','redo','group','lift','merge','optimize','restore'],
-   '输出':['exportBtn','previewLast','zip'],
+   '输出':['exportBtn','aidraft','zip'],
    '帮助':['guide','demo','practice']
   })){
     const box=sections[name]=document.createElement('section')
@@ -1615,6 +1979,39 @@ window.addEventListener('message',function setup(e){
     box.append(title);tools.append(box)
     ids.forEach(id=>box.append($(id)))
   }
+  const updates=document.createElement('button')
+  updates.id='checkUpdates';updates.textContent='检查更新'
+  sections['帮助'].append(updates)
+  const updateBox=document.createElement('dialog')
+  updateBox.id='updateBox'
+  updateBox.style.cssText='width:min(460px,80vw);padding:20px;max-height:80vh;overflow:auto'
+  updateBox.innerHTML='<strong>Creator 工作台更新</strong><p></p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:auto"></pre><button hidden class="primary">下载并升级</button> <button>关闭</button>'
+  document.body.append(updateBox)
+  const [upgrade,dismiss]=updateBox.querySelectorAll('button')
+  let ticket,installed
+  dismiss.onclick=()=>updateBox.close()
+  async function update(op){
+   if(updates.disabled)return
+   const status=updateBox.querySelector('p'),notes=updateBox.querySelector('pre')
+   if(!updateBox.open)updateBox.showModal()
+   if(installed){status.textContent=installed;return}
+   updates.disabled=true;upgrade.hidden=true;notes.textContent=''
+   status.textContent='运行中 2.4.0-dev.16 · '+(op==='check'?'正在查询官方 GitHub…':'请确认升级，完成前请勿退出工程')
+   try{
+    const r=await rpc('update',{op,id:ticket})
+    ticket=r.id
+    if(r.pending)status.textContent=installed='运行中 '+r.current+' · 已安装 '+r.pending+'，下次正常启动生效。备份 '+r.backup
+    else if(r.cancelled)status.textContent='已取消，未更改扩展'
+    else{
+     status.textContent='运行中 '+r.current+' · '+(ticket?'可升级至 '+r.latest:'已是最新版（官方可用 '+r.latest+'）')
+     notes.textContent=r.notes||'该版本没有变更说明'
+     upgrade.hidden=!ticket
+    }
+   }catch(e){status.textContent='更新未完成 · '+e.message}
+   finally{updates.disabled=false}
+  }
+  updates.onclick=()=>update('check')
+  upgrade.onclick=()=>update('install')
   exportButton.textContent='生成 Prefab · 增量与模板…'
   exportButton.title='生成 Prefab · 手调、增量确认、可选模板与合图、规则'
   const only=document.createElement('button')
@@ -1636,12 +2033,32 @@ window.addEventListener('message',function setup(e){
     if(!tools.hidden&&e.key==='Escape'){toggle(false);more.focus();e.preventDefault();e.stopPropagation()}
     if(e.target.closest('#compactBar button,#toolbox button')&&['Enter','Delete','Backspace'].includes(e.key))e.stopPropagation()
   },true)
+  bar.insertBefore($('previewLast'),more)
+  const props=$('props')
+  props.insertBefore($('textBox'),$('components'))
+  function disclosure(title,first,last){
+    const box=document.createElement('details'),label=document.createElement('summary')
+    label.textContent=title;box.append(label);first.before(box)
+    while(box.nextSibling){const node=box.nextSibling;box.append(node);if(node===last)break}
+  }
+  disclosure('导出设置',props.querySelector('hr'),$('warn').previousElementSibling)
+  disclosure('组件与交互',$('components'),$('components'))
+  const mode=$('writeMode')
+  mode.addEventListener('change',()=>template.hidden=mode.value!=='new'||!root||window.nativeOnly())
   window.syncBar=()=>{
     const native=!root||window.nativeOnly()
     $('aidraft').hidden=native||!/(系统|System)$/i.test(root.name.trim())
     $('personal').textContent=native?'生成 Prefab…':'一键新建'
     $('personal').title=native?'保留当前编辑，打开原生导出与增量设置':'按内置规则新建，不覆盖已有目录'
     exportButton.hidden=native
+    template.hidden=native||mode.value!=='new'
+    $('previewLast').hidden=!root
+    if(selected){
+      const n=selected.n
+      $('layerReview').hidden=n.kind==='group'&&!n.projectFrame&&!n.children.length
+      $('resetImage').hidden=!n.projectFrame
+      $('maskComp').parentElement.hidden=$('renderer').value!=='node'
+    }
     for(const id of ['undo','redo','merge']){
       const el=$(id)
       if(!el.disabled&&el.parentNode!==bar)bar.insertBefore(el,$('openFile'))

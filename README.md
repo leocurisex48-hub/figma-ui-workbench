@@ -1,4 +1,4 @@
-# Cocos UI Workbench 2.4.0-dev.13-r1
+# Cocos UI Workbench 2.4.0-dev.16
 
 ## 安装 Creator 插件
 
@@ -11,6 +11,8 @@ curl -fsSL https://raw.githubusercontent.com/leocurisex48-hub/figma-ui-workbench
 [查看安装脚本](install.sh) · [双端 ZIP 与 Figma 安装](#下载安装) · [下载源码](#下载源码)
 
 适用 Apple Silicon Mac 和 Creator 2.4.10。脚本校验安装包，遇旧包停止。按[迁移说明](union/MIGRATION.md)核对 Node.js 24.24.0，重开工程后选择 **扩展 → Cocos UI Workbench**。
+
+**手动更新**　更多 → 帮助 → 检查更新。确认后只升级本工程 Creator 插件，保存草稿后重新载入生效。[更新与回退说明](union/MIGRATION.md)
 
 ## 下载源码
 
@@ -29,7 +31,7 @@ cd figma-ui-workbench/union && sh build.sh
 
 构建成功后，保存并关闭目标工程，将当前目录中的整个 `cocos-ui-workbench` 文件夹复制到目标工程的 `packages/` 下。已有旧版请先备份移出。重开工程后选择 **扩展 → Cocos UI Workbench**。
 
-**[美术画框与交互命名规范](docs/figma-art-guide.zh-CN.md)** · [迁移与回退](union/MIGRATION.md) · 公开整理版，双端运行显示 2.4.0-dev.13。
+**[美术画框与交互命名规范](docs/figma-art-guide.zh-CN.md)** · [迁移与回退](union/MIGRATION.md) · 公开整理版，Creator 2.4.0-dev.16，Figma 2.4.0-dev.15。
 
 把 Figma 的一个画框或分层 PSD 变成 Cocos Creator 可复用的界面预制体（Prefab）。可以先整理层级、合并静态图片、检查文字和按钮，再写入工程。第一次建议用空工程试做一个弹窗。
 
@@ -51,7 +53,7 @@ cd figma-ui-workbench/union && sh build.sh
 
 **下载双端完整 ZIP**
 
-1. 到 [发布页](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/tag/v2.4.0-dev.13-r1) 的 Assets 下载 **Workbench-2.4.0-dev.13-r1-public.zip**、**MIGRATION.md** 和 **SHA256SUMS**，放在同一个空目录。GitHub 自动提供的 Source code 需要自行构建。
+1. 到 [发布页](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/tag/v2.4.0-dev.16) 的 Assets 下载 **Workbench-2.4.0-dev.16-public.zip**、**MIGRATION.md** 和 **SHA256SUMS**，放在同一个空目录。GitHub 自动提供的 Source code 需要自行构建。
 2. 在该目录打开终端，执行 `shasum -a 256 -c SHA256SUMS`。请同时下载发布页其余附件，所有校验项都应显示 OK。解压后确认能找到 `cocos-ui-workbench/package.json` 和 `figma/manifest.json`。把解压目录放在长期保留的位置。
 3. 按[迁移说明](union/MIGRATION.md)核对 Node 可执行文件。可用 `node -v` 和 `shasum -a 256 "$(command -v node)"` 检查版本和摘要。版本相同也要匹配摘要。若 Creator 找不到它，在启动 Creator 的环境中将 `CUI_NODE` 指向该可执行文件的绝对路径。
 4. **Creator 端**。保存并关闭目标工程，把整个 `cocos-ui-workbench` 复制到该工程的 `packages` 下，缺目录可新建。确认路径为 `工程/packages/cocos-ui-workbench/package.json`。打开工程，从 **扩展 → Cocos UI Workbench** 进入。确认「一键新建」可见，低频操作在「更多」。

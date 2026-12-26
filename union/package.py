@@ -9,7 +9,7 @@ out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 if root == out or root in out.parents:
     raise ValueError('Choose a directory outside union')
-version = '2.4.0-dev.13-r1'
+version = '2.4.0-dev.16'
 creator = 'cocos-ui-workbench'
 assets = []
 

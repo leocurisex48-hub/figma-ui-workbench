@@ -86,6 +86,20 @@ function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token
     if(parent!==dir)textures=path.join(parent,name);
   }
   const split=textures!==path.join(target,'textures');
+  if(mode!=='new'){
+    // Old Electron ignores throwIfNoEntry. Only ENOENT means absent.
+    const present=file=>{
+      try{fs.lstatSync(file);return true}
+      catch(e){if(e.code==='ENOENT')return false;throw e}
+    }
+    check(target);
+    const prefab=path.join(target,'prefab');
+    if(present(prefab)){
+      check(prefab);
+      if(present(path.join(prefab,'dialog')))
+        throw Error('INCREMENTAL_BLOCKED：分包预制体与旧平铺索引不兼容，已保留原脚本、绑定与资源，请另取名称新建');
+    }
+  }
   if(mode!=='new'&&!fs.existsSync(path.join(base,'.fui-sync')))throw Error('无映射，禁止更新');
   const index=organized?null:sync.indexPath(base,target);
   if(mode!=='new'){

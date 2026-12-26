@@ -23,6 +23,7 @@ function system(project,q,snapshot,config,fill){
  const unknown=root.children.find(n=>![main,detail,...legacy].includes(n)&&!(n.name==='Background'&&n.fid===root.fid+'#fill'))
  if(unknown)throw Error('不支持额外页面：'+unknown.name)
  if(legacy.length>1)throw Error('列表项模板重复，请仅保留一个或移入列表')
+ const aliasesByCard=[],mapping=[]
  const cards=[],defaults=[],styles=new Map()
  let gap=0,top=0,offset=0
  function fields(page){
@@ -42,6 +43,7 @@ function system(project,q,snapshot,config,fill){
    const shape=n=>[n===c?'':n.name,n.x-c.x,n.y-c.y,n.w,n.h,n.kind,n.png,n===title||n===state?'':n.text,n.size,n.line,n.align,n.valign,n.color,n.outline,n.shadow,n.ax,n.ay,n.children.map(shape)]
    const key=crypto.createHash('sha256').update(JSON.stringify(shape(c))).digest('hex')
    if(!styles.has(key)){styles.set(key,cards.length);cards.push(c)}
+   if(cards[styles.get(key)]!==c)aliasesByCard.push([c,cards[styles.get(key)]])
    defaults.push({id:c.fid,title:title.text,status:state.text,variant:styles.get(key)})
   }
  }else{
@@ -63,6 +65,20 @@ function system(project,q,snapshot,config,fill){
   const label=action.name.trim()
   const captions=all(action).filter(n=>n.kind==='text'&&String(n.text||'').trim())
   if(!['领取','购买'].includes(label)||captions.some(n=>n.text.trim()!==label))throw Error('详情操作层需明确命名领取或购买，且与可见文字一致。未写入')
+ }
+ const groups=all(main).filter(n=>/^(tabs|页签)$/i.test(n.name.trim()))
+ const selected=n=>/\[(selected|初选)\]$/i.test(n.name.trim())
+ if(groups.length>1)throw Error('主界面仅支持一组页签')
+ if(groups.length&&config.tabs!==false){
+  const group=groups[0],items=group.children
+  if(!main.children.includes(group)||!main.children.includes(list)||items.length<2||items.filter(selected).length!==1)throw Error('礼包 tabs 需与列表同级且唯一初选')
+  const keys=new Set()
+  for(const t of items){
+   const k=t.name.replace(/\s*\[(selected|初选)\]$/i,'').replace(/^(tab|页签)/i,'').trim().toLowerCase()
+   const off=one(t.children,/^normal$/i,'normal'),on=one(t.children,/^checkMark$/i,'checkMark')
+   if(!k||keys.has(k)||t.children.length!==2||['x','y','w','h'].some(a=>off[a]!==on[a]))throw Error('礼包页签需唯一键和同框双态')
+   keys.add(k)
+  }
  }
  const legacyName='System_'+Array.from(root.name).map(c=>c.codePointAt(0).toString(16)).join('').slice(0,32)
  const aliases={'节日礼包系统':'FestivalGiftSystem','礼包系统':'GiftSystem','商店系统':'ShopSystem','商城系统':'ShopSystem','活动系统':'ActivitySystem','任务系统':'TaskSystem','背包系统':'BackpackSystem','签到系统':'SignInSystem','成就系统':'AchievementSystem'}
@@ -97,7 +113,7 @@ function system(project,q,snapshot,config,fill){
    }
   }
   const meta=data[key+'/'+key+'.prefab.meta'];files[prefix+key+'.prefab.meta']=meta
-  pages.push({key,a,uuid:JSON.parse(Buffer.from(meta)).uuid,ref})
+  pages.push({key,a,page,uuid:JSON.parse(Buffer.from(meta)).uuid,ref})
   if(i){const r=rows[i-1]
    const roles=i!==2?[r.title,r.state]:[r.title,r.state,close,action]
    function route(n){if(n===page)return [];const parent=nodes.find(x=>x.children.includes(n));return [...route(parent),parent.children.indexOf(n)]}
@@ -106,10 +122,7 @@ function system(project,q,snapshot,config,fill){
  }
  const [{a,ref},it,de]=pages,uuid=crypto.randomUUID(),script=prefix+name+(/system$/i.test(name)?'Controller.js':'System.js')
  const attach=(node,type,props)=>a[node]._components.push({__id__:a.push({__type__:type,node:{__id__:node},_enabled:true,...props})-1})
- const groups=all(main).filter(n=>/^(tabs|页签)$/i.test(n.name.trim()))
  const tabs=[],off=[],on=[],tabKeys=[]
- const selected=n=>/\[(selected|初选)\]/i.test(n.name)
- if(groups.length>1)throw Error('主界面仅支持一组页签')
  if(groups.length&&config.tabs!==false){
   const group=groups[0],buttons=group.children
   if(buttons.some(selected)){
@@ -131,10 +144,16 @@ function system(project,q,snapshot,config,fill){
  const slot=ref(list).__id__
  attach(slot,'cc.Mask',{_type:0,_segments:64})
  attach(1,classId(uuid),{tabs,off,on,tabKeys:JSON.stringify(tabKeys),claim:action.name.trim()==='领取',gap,top,offset,variants:pages.slice(3).map(p=>({__uuid__:p.uuid})),slot:ref(list),item:{__uuid__:it.uuid},detail:{__uuid__:de.uuid},defaults:JSON.stringify(defaults.length?defaults:[{id:'preview',title:rows[0].title.text,status:rows[0].state.text}]),links:JSON.stringify(bindings)})
- for(const p of pages)files[prefix+p.key+'.prefab']=Buffer.from(JSON.stringify(p.a))
+ for(const p of pages)files[prefix+p.key+'.prefab']=Buffer.from(JSON.stringify(require('./compact')(p.a,p.page,p.key,mapping)))
  files[script]=fs.readFileSync(__dirname+'/system.txt')
  files[script+'.meta']=Buffer.from(JSON.stringify({ver:'1.0.5',uuid,importer:'javascript',isPlugin:false,loadPluginInWeb:true,loadPluginInNative:true,loadPluginInEditor:false,subMetas:{}}))
- const write=()=>({ok:true,url:commit(project,name,files),images:cache.size,pages:pages.map(p=>p.key)})
+ const targets=new Map(mapping.map(m=>[m.id,m]))
+ mapping.push({...targets.get(main.fid),id:root.fid,action:'systemEntry'})
+ for(const [source,template] of aliasesByCard){
+  const originals=all(template)
+  all(source).forEach((c,i)=>mapping.push({...targets.get(originals[i].fid),id:c.fid,action:'reuseCard'}))
+ }
+ const write=()=>({ok:true,components:['Main','Item','Detail','ScrollView'],mapping,url:commit(project,name,files),images:cache.size,pages:pages.map(p=>p.key)})
  return q.aiCreate?{ok:true,write}:write()
 }
 module.exports=system

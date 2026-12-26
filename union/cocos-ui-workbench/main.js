@@ -27,7 +27,16 @@ function refresh(url,scope='db://assets',texture){
 const host=require('./host');
 const path=require('path'),fs=require('fs');
 const project=()=>Editor.Project&&Editor.Project.path||Editor.projectPath;
-let running=false,lastUrl;
+let running=false,lastUrl,pendingRefresh;
+async function checkReady(url,scope,texture,organized){
+ lastUrl=null
+ pendingRefresh={url,scope,texture,organized}
+ try{
+  const warning=organized?(await require('./refresh')(Editor.assetdb,project(),url),''):await refresh(url,scope,texture)
+  if(warning)return warning
+  pendingRefresh=null;lastUrl=url;return ''
+ }catch(e){return '已写入，待刷新，请勿重复生成 · '+e.message}
+}
 const settings=()=>path.join(project(),'local','cocos-ui-workbench.json');
 function readSettings(){
   try{
@@ -35,12 +44,17 @@ function readSettings(){
     return {folder,images};
   }catch(e){return {}}
 }
+const update=require('./update').create(()=>!running&&!pendingRefresh)
 function reply(event,fn){
   Promise.resolve().then(fn).then(result=>event.reply(null,result),e=>event.reply(null,{error:e.message,code:e.code,reason:e.reason,warnings:e.warnings}));
 }
 module.exports={
   load(){},unload(){require('./runner').stop();host.stop()},
   messages:{
+    update(event,q){reply(event,async()=>{
+      if(running||pendingRefresh)throw Error("请先完成当前任务或资源刷新")
+      return update(project(),q)
+    })},
     open(){Editor.Panel.open('cocos-ui-workbench')},
     p09(event,q){reply(event,async()=>{
       if(running)throw Error('正在处理')
@@ -48,19 +62,19 @@ module.exports={
       try{
         const v=await require('./runner')(project(),q)
         if(v.ok&&q.op==='generate'){
-          lastUrl=null
+          lastUrl=null;pendingRefresh=null
           if(v.url.includes('/prefab/dialog/')){ v.organized=true;
             try{v.verified=await require('./refresh')(Editor.assetdb,project(),v.url);v.warning=''}
             catch(e){v.warning='已写入，等待资源库确认，勿重复生成 · '+e.message}
           }else v.warning=await refresh(v.url,v.url.slice(0,v.url.lastIndexOf('/')))
-          if(!v.warning)lastUrl=v.url
+          if(!v.warning)lastUrl=v.url;else pendingRefresh={url:v.url,scope:v.url.slice(0,v.url.lastIndexOf("/")),organized:v.organized}
         }
         return v
       }finally{running=false}
     })},
     draft(event,args){reply(event,()=>require('./automation/draft').analyze(args.root))},
     localRules(event,args){reply(event,async()=>({rules:require('./automation/local')(project(),args.value)}))},
-    init(event){reply(event,async()=>({...readSettings(),pair:await host.start({
+    init(event){reply(event,async()=>({...readSettings(),pngWire:1,pair:await host.start({
         p09:'2.1.0-dev.1',entry:__filename,
         preview09:q=>require('./runner')(project(),Object.assign({},q,{op:'preview'})),
         project:require('crypto').createHash('sha256').update(fs.realpathSync(project())).digest('hex'),
@@ -116,24 +130,30 @@ module.exports={
           if(!['new','preview','apply'].includes(mode))throw Error('操作无效');
           const result=writeNew(project(),folder,name.trim(),{...data,bridgeRevision:0},0,fillPng,mode,token,images,options.previous);
           if(mode==='preview')return result;
-          lastUrl=result.url;
+          lastUrl=null;pendingRefresh=null;
           try{
             fs.mkdirSync(path.dirname(settings()),{recursive:true});
             fs.writeFileSync(settings(),JSON.stringify({folder,images}));
           }catch(e){Editor.warn('目录偏好未保存')}
           const scope=result.url.slice(0,result.url.lastIndexOf('/'));
           const texture=images&&images!==folder?'db://'+images+'/'+name.trim():null;
-          result.warning=await refresh(result.url,scope,texture);
+          result.warning=await checkReady(result.url,scope,texture,false);
           return result;
         }finally{running=false}
       });
     },
     preview(event,{url,mode}){
       reply(event,()=>{
+        if(mode==='retry'){
+          const p=pendingRefresh
+          if(running||!p||p.url!==url)throw Error('无匹配的待刷新任务')
+          running=true
+          return checkReady(p.url,p.scope,p.texture,p.organized).then(w=>{if(w)throw Error(w);return {message:'资源已就绪，可定位或预览'}}).finally(()=>{running=false})
+        }
         if(!['locate','open','canvas','selected','clear'].includes(mode))throw Error('预览方式无效');
         if(mode!=='clear'&&(!lastUrl||lastUrl!==url))throw Error('请先生成预制体');
         const uuid=mode==='clear'?null:Editor.assetdb.urlToUuid(url);
-        if(mode!=='clear'&&url.includes('/prefab/dialog/')&&JSON.parse(require('fs').readFileSync(require('path').join(project(),url.slice(5)+'.meta'))).uuid!==uuid)throw Error('入口 UUID 不一致，已阻止定位')
+        if(mode!=='clear'&&JSON.parse(require('fs').readFileSync(require('path').join(project(),url.slice(5)+'.meta'))).uuid!==uuid)throw Error('入口 UUID 不一致，已阻止定位')
         if(mode!=='clear'&&!uuid)throw Error('资源尚未导入，请稍后再试');
         if(mode==='open'){
           Editor.Ipc.sendToAll('scene:enter-prefab-edit-mode',uuid);

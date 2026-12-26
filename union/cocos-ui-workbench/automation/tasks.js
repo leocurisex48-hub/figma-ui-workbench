@@ -89,8 +89,9 @@ module.exports=function tasks(project,q,snapshot,config,fill){
   })
   desc.push({notes:s.p.children.filter(n=>/任务说明$/.test(n.name)).map(link),dots:all(s.tabs).filter(n=>/红点/.test(n.name)).map(link),id:s.p.fid,page:link(s.p),list:link(s.list),close:link(s.close),tabs:entries,keys:s.keys,selected:s.selected,rows:s.actions.map(r=>({id:r.id,action:r.action,button:link(r.button),labels:[r.title,r.progress,r.reward].map(link)}))})
  }
- require('./split')(a,files,name,desc,links,states,ref)
+ const mapping=require('./split')(a,files,name,desc,links,states,ref)
+ if(root.fid===snapshot.root.fid)mapping.unshift({id:root.fid,prefab:name,fileId:a[a[1]._prefab.__id__].fileId,action:'entry'})
  let images=0
  for(const [k,v] of Object.entries(files))if(k.endsWith('.png')){images++;if(!PNG.sync.read(Buffer.from(v)).data.some((x,i)=>i%4===3&&x))throw Error('透明图 '+k)}
- return {ok:true,url:commit(project,name,files),images,states:states.length}
+ return {ok:true,components:['TaskStates','ToggleContainer'],mapping,url:commit(project,name,files),images,states:states.length}
 }

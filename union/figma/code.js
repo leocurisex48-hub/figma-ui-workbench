@@ -118,6 +118,23 @@ function captureText(node,b,m,base){
     opacity:node.opacity,fills:[paint],letterSpacing:node.letterSpacing,
     effects:node.effects.map(e=>e.type),strokes:0,bounds:b};
 }
+let focusTicket=null,focusChange=null
+function problem(node,reason){
+ const e=new Error(reason);e.target=node;throw e
+}
+function ticket(node,source,id){
+ const trail=[]
+ for(let n=node;n&&trail.length<82;n=n.parent){
+  const peers=(n.parent&&n!==source?n.parent.children:[])||[]
+  const same=peers.filter(c=>c.name===n.name)
+  trail.unshift(JSON.stringify(n.name)+(same.length>1?'（同名第'+(same.indexOf(n)+1)+'项）':''))
+  if(n===source){
+   focusTicket={node,source,id,page:figma.currentPage,trail:trail.join(' / ')}
+   return focusTicket.trail
+  }
+ }
+ return ''
+}
 function scopedHidden(scope){
  const hidden=new Set(),children=scope.children||[]
  const groups=children.filter(n=>/^(tabs|benefitTabs|页签组|页签)$/i.test(n.name)&&n.visible)
@@ -125,14 +142,14 @@ function scopedHidden(scope){
   const rows=list.children||[]
   if(!groups.length&&!rows.some(n=>/^item[:：]all[:：]/i.test(n.name)))continue
   const missing=!list.visible?list:rows.find(n=>!n.visible&&/^item[:：]/i.test(n.name))
-  if(missing)throw Error(scope.name+' / '+missing.name+' 被隐藏，不能推断列表或卡片是否参与筛选，请确认后发送')
+  if(missing)problem(missing,scope.name+' / '+missing.name+' 被隐藏，不能推断列表或卡片是否参与筛选，请确认后发送')
  }
  if(!groups.length){
   const lists=children.filter(n=>n.visible&&/^(list|列表)$/i.test(n.name))
   const details=children.filter(n=>/^(detail|详情)$/i.test(n.name))
   if(lists.some(n=>(n.children||[]).some(r=>/^item[:：]all[:：]/i.test(r.name)))&&details.some(n=>!n.visible)){
    const d=details[0]
-   if(lists.length!==1||details.length!==1||!lists[0].children.every(n=>n.visible&&/^item[:：]all[:：][^:：]+$/i.test(n.name))||!(d.children||[]).some(n=>n.visible&&/^btnClose( \[button\])?$/i.test(n.name))||!d.children.some(n=>n.visible&&/^(title|标题)$/i.test(n.name)))throw Error(scope.name+' / 详情：请核对独立列表与 title、btnClose')
+   if(lists.length!==1||details.length!==1||!lists[0].children.every(n=>n.visible&&/^item[:：]all[:：][^:：]+$/i.test(n.name))||!(d.children||[]).some(n=>n.visible&&/^btnClose( \[button\])?$/i.test(n.name))||!d.children.some(n=>n.visible&&/^(title|标题)$/i.test(n.name)))problem(d,scope.name+' / 详情：请核对独立列表与 title、btnClose')
    hidden.add(d)
   }
   return hidden
@@ -141,13 +158,13 @@ function scopedHidden(scope){
  const clean=n=>n.name.trim().replace(/\s*\[(selected|初选)\]$/i,'')
  const key=n=>clean(n).replace(/^(?:tab|toggle|页签|page|页面)[_ :：-]+|^(?:tab|toggle|页签|page|页面)(?=.)/i,'').replace(/Tab$/i,'').trim().toLowerCase()
  const keys=tabs.map(key)
- const err=n=>{throw Error(scope.name+' / '+n.name+'：请核对页签、同键页面、详情和可见性。隐藏的无关层不会发送')}
+ const err=n=>{problem(n||scope,scope.name+' / '+n.name+'：请核对页签、同键页面、详情和可见性。隐藏的无关层不会发送')}
  const wrappers=children.filter(n=>/^pages$/i.test(n.name))
  const pages=children.filter(n=>/^(page|页面).+/i.test(n.name)&&!wrappers.includes(n)).concat([].concat(...wrappers.map(n=>n.children||[])))
  const details=children.filter(n=>/^(详情|detail)$/i.test(n.name))
  const lists=children.filter(n=>/^(列表|list)$/i.test(n.name)&&n.visible)
  if(wrappers.some(n=>!n.visible))err(wrappers[0])
- if(tabs.some(t=>(t.children||[]).some(c=>/^pressed$/i.test(c.name))))throw Error(scope.name+" / "+tabs.find(t=>(t.children||[]).some(c=>/^pressed$/i.test(c.name))).name+"：pressed 是按下反馈。仅在确为持续选中图时改名 checkMark")
+ if(tabs.some(t=>(t.children||[]).some(c=>/^pressed$/i.test(c.name))))problem(tabs.find(t=>(t.children||[]).some(c=>/^pressed$/i.test(c.name))),scope.name+" / "+tabs.find(t=>(t.children||[]).some(c=>/^pressed$/i.test(c.name))).name+"：pressed 是按下反馈。仅在确为持续选中图时改名 checkMark")
  if(tabs.some(n=>!n.visible))err(tabs.find(n=>!n.visible))
  if(!pages.concat(details).some(n=>!n.visible))return hidden
  if(groups.length!==1||tabs.length<2||keys.includes('')||new Set(keys).size!==keys.length)err(groups[0])
@@ -170,7 +187,7 @@ function scopedHidden(scope){
 async function collect(node, warnings, budget) {
   if(--budget.remaining<0)throw Error('选区超过 10000 层，请选择较小的画框');
   const b = node.absoluteBoundingBox;
-  if (!b || b.width<=0 || b.height<=0) throw Error('无法读取尺寸：'+node.name);
+  if (!b || b.width<=0 || b.height<=0) problem(node,'尺寸无效，请检查图层大小：'+node.name);
   const base = {fid:node.id,name:node.name,x:b.x,y:b.y,w:b.width,h:b.height,children:[],
     button:/\[button\]/i.test(node.name)};
   const section=node.type==='SECTION';
@@ -241,13 +258,29 @@ let displayId;function describe(){
  figma.ui.postMessage({displayId,selection:sel.length===1?n.name+' · '+n.type+' · '+(n.children||[]).filter(c=>c.visible&&c.type==='FRAME').length+' 个可见子画框':'请选择一个分区、组或画框'})
 }
 if(typeof figma.on==='function')figma.on('selectionchange',()=>{
-  describe();activeRequest=null;figma.ui.postMessage({changed:true,count:figma.currentPage.selection.length});
+  const local=!!focusChange&&focusChange===figma.currentPage.selection[0]
+  focusChange=null;focusTicket=null
+  describe();activeRequest=null;figma.ui.postMessage({changed:true,local,count:figma.currentPage.selection.length});
 });
 let activeRequest;
 figma.ui.onmessage=async request=>{
   const mode=request && request.mode || request;
   if(mode==="describe"){displayId=request.displayId;describe();return}
   const requestId=request && request.requestId;
+  if(mode==='locate'){
+    const t=focusTicket
+    focusTicket=null
+    try{
+     if(!t||t.id!==requestId||t.page!==figma.currentPage||t.source.removed||t.node.removed||t.page.selection.length!==1||t.page.selection[0]!==t.source||ticket(t.node,t.source,t.id)!==t.trail)throw Error()
+     focusChange=t.node
+     t.page.selection=[t.node]
+     figma.viewport.scrollAndZoomIntoView([t.node])
+     figma.ui.postMessage({notice:'已定位。修正后请重新选择最外层发送。',requestId})
+    }catch(e){figma.ui.postMessage({notice:'图层或选区已变化，请重新检查。',requestId})}
+    finally{focusTicket=null}
+    return
+  }
+  focusTicket=null
   activeRequest=requestId;
   const send=data=>{if(activeRequest===requestId)figma.ui.postMessage({requestId,data})};
   try {
@@ -282,5 +315,9 @@ figma.ui.onmessage=async request=>{
     }
     send({status:'正在回传设计包…'});
     send(data);
-  }catch(e){send({error:String(e)})}
+   }catch(e){
+    const sel=figma.currentPage.selection
+    const path=e.target&&activeRequest===requestId&&sel.length===1?ticket(e.target,sel[0],requestId):''
+    send({error:String(e),path})
+  }
 };
