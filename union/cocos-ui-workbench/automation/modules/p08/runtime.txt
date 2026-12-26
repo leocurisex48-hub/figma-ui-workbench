@@ -1,0 +1,33 @@
+cc.Class({
+ extends:cc.Component,
+ properties:{light:cc.Node,popup:cc.Node,splash:cc.Node,summary:cc.Label,bouquet:cc.Sprite,defaultFrame:cc.SpriteFrame,controls:[cc.Button],actions:[cc.String]},
+ setLight(visible){this.light.active=!!visible},
+ setReward(name,count,frame){
+  this.summary.string=name+' × '+count
+  this.bouquet.spriteFrame=frame||this.defaultFrame
+  this.summary.overflow=cc.Label.Overflow.SHRINK
+  this.summary.enableWrapText=false
+ },
+ onEnable(){
+  this.host=this.node.parent
+  this.controls.forEach(b=>b.node.on('click',this.route,this))
+  this.host.on(cc.Node.EventType.SIZE_CHANGED,this.resize,this)
+  this.resize()
+ },
+ resize(){
+  const s=this.host.getContentSize()
+  this.node.setContentSize(s)
+  this.splash.setContentSize(s)
+  this.popup.scale=Math.min(1,s.width/750,s.height/1624)
+ },
+ route(btn){
+  const action=this.actions[this.controls.indexOf(btn)]
+  if(!action)return
+  this.node.emit('crafted-result',action)
+  if(action==='close')this.node.active=false
+ },
+ onDisable(){
+  this.controls.forEach(b=>b.node.off('click',this.route,this))
+  if(cc.isValid(this.host))this.host.off(cc.Node.EventType.SIZE_CHANGED,this.resize,this)
+ }
+})

@@ -1,0 +1,83 @@
+'use strict'
+const verify=require('./preflight')
+verify()
+const {create:advanced}=require('./modules/p08')
+const {normalize,guard}=require('./modules/p11-generation')
+const interaction=require('./interaction')
+const {validate}=require('../core')
+const {writeNew}=require('../importer')
+const crypto=require('crypto')
+const version='2.2.0-dev.3'
+const hash=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex')
+const walk=n=>[n,...n.children.flatMap(walk)]
+function fill(rgba){
+ const {PNG}=require('./modules/p01/node_modules/pngjs/lib/png.js')
+ const png=new PNG({width:2,height:2})
+ for(let i=0;i<4;i++)png.data.set(rgba.map(x=>Math.round(x*255)),4*i)
+ return PNG.sync.write(png).toString('base64')
+}
+function create({project,snapshot}){
+ const raw=structuredClone(snapshot),jobs=new Map()
+ let engine
+ return q=>{
+  try{
+   verify()
+
+   if(!['preview','generate','changes','apply'].includes(q.op))throw Error('UNKNOWN_OP')
+   const config=q.config||{}
+   const folder=q.folder||'assets',images=q.images||''
+   const write=mode=>writeNew(project,folder,q.name,{...structuredClone(raw),bridgeRevision:0},0,fill,mode,q.token,images,q.before)
+   if(q.incremental||config.incremental||['changes','apply'].includes(q.op)){
+    const checked=guard(q.before,raw)
+    if(!checked.ok){
+     const reason=checked.warnings.find(w=>w.code==='INCREMENTAL_BLOCKED')?.reason||'protectedChange'
+     return {ok:false,version,error:'INCREMENTAL_BLOCKED',code:'INCREMENTAL_BLOCKED',reason,message:require('../block').messages[reason],warnings:checked.warnings}
+    }
+    if(!['changes','apply'].includes(q.op))return {ok:false,version,error:'INCREMENTAL_BLOCKED: use changes then apply'}
+    const risk=interaction.plan({snapshot:raw,config:{...config,incremental:true}})
+    const blocked=risk.warnings.filter(w=>w.code==='INCREMENTAL_BLOCKED'&&w.reason!=='alphaUnknown')
+    if(blocked.length)return {ok:false,version,error:'INCREMENTAL_BLOCKED',warnings:blocked}
+
+    return {ok:true,version,...write(q.op==='changes'?'preview':'apply')}
+   }
+   validate(raw)
+   const normalized=normalize(raw),snapshot=normalized.snapshot
+   const rules=interaction.plan({snapshot,config,keepSubtrees:[...new Set([...(q.keepSubtrees||[]),...normalized.keepSubtrees])]})
+   const warnings=[...normalized.warnings,...rules.warnings]
+   const edited=walk(raw.root).some(n=>n.kind==='text'||n.alpha!=null&&n.alpha!==255||n.projectFrame||n.emptySprite||n.mask||n.outline||n.shadow||n.skip||n.active===false||n.localId||n.copyOf||n.ax!=null&&n.ax!==.5||n.ay!=null&&n.ay!==.5)
+   const native=rules.config.nativeOnly||config.mode==='native'||edited||!raw.root.fid||raw.root.designSource?.startsWith('psd:')
+   if(!native){
+    engine??=advanced({project,snapshot})
+    const v=engine({...q,config:rules.config,keepSubtrees:rules.keepSubtrees})
+    return {...v,engine:v.version,version,warnings:[...warnings,...(v.warnings||[])]}
+   }
+   const token=hash([raw,config,folder,images,rules.keepSubtrees,version])
+   if(q.op==='preview'){
+    const {flatten}=require('./modules/p08/sample')
+    // Match core.pack: the root is always emitted. A skipped child excludes
+    // its entire subtree. Inactive nodes alone are still serialized.
+    const before=flatten(snapshot).nodes
+    const byId=new Map(before.map(n=>[n.id,n]))
+    const nodes=[],mapping=[]
+    function visit(n,parentPath,excludedBy){
+     const path=parentPath?parentPath+'/'+n.name:n.name
+     const skip=excludedBy??(n.parent!==null&&n.skip?n.id:null)
+     mapping.push({id:n.id,path,targetId:skip?null:n.id,action:skip?'exclude':'keep',
+      reason:skip===n.id?'skip':skip?'ancestorSkip':'serialize',excludedBy:skip})
+     if(!skip)nodes.push({...n,children:n.children.filter(id=>!byId.get(id).skip)})
+     for(const id of n.children)visit(byId.get(id),path,skip)
+    }
+    visit(before[0],'',null)
+    return {ok:true,version,token,layout:{template:'Native'},nodes,before,mapping,warnings:[...warnings,'原生导出保留编辑属性，未应用模板或合图'],keepSubtrees:rules.keepSubtrees}
+   }
+   if(q.token!==token||!q.key)throw Error('STALE')
+   const prev=jobs.get(q.key)
+   if(prev&&(prev.token!==token||prev.name!==q.name))throw Error('CONFLICT')
+   if(prev)return structuredClone(prev)
+   const result={ok:true,token,version,name:q.name,...write('new')}
+   jobs.set(q.key,structuredClone(result))
+   return result
+  }catch(e){return {ok:false,version,error:e.message.slice(0,220),code:e.code,reason:e.reason,warnings:e.warnings}}
+ }
+}
+module.exports={create,version,guard}

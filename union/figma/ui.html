@@ -1,0 +1,112 @@
+<!doctype html><meta charset="utf-8">
+<style>body{font:14px/1.6 sans-serif;margin:18px;color:#27243c}button,a,input{border:1px solid #ddd;padding:9px;border-radius:7px;text-decoration:none;font:inherit}button,a{cursor:pointer;color:#5642bd;background:white}#send,#connect{background:#5942cf;color:white}button:disabled{opacity:.4}p{overflow:auto;max-height:68px}small{color:#69657e}input{width:205px}hr{border:0;border-top:1px solid #eee;margin:20px 0}</style>
+<b>Figma UI Workbench · P01 1.2.0</b><p><input id="key" type="password" autocomplete="off" placeholder="启动窗口中的配对码"> <button id="connect">连接</button></p>
+<p id="state">未连接 · 请先运行 Start-Bridge.command（Mac）或 .cmd（Windows）</p>
+<button id="send" disabled>发送当前选区</button> <label><input style="width:auto" type="checkbox" id="auto" disabled> 切换选区自动发送</label>
+<p id="msg">选中一个画框。使用 [button] 标记按钮，使用 [merge] 合并切图。</p>
+<label><input type="checkbox" id="remote"> 允许本机配对端请求当前选区</label><br><label><input type="checkbox" id="captureText"> 附带栅格文字内容和样式，供可选近似转换</label><hr><small>离线方式 · 无需连接</small><p><button id="go">读取选区</button> <a hidden id="save" download="selection.fui.json">保存设计包</a></p>
+<script>
+const el=id=>document.getElementById(id);
+let code='',busy=false,mode='',timer,pending=false,epoch=0;
+function update(){
+  el('send').disabled=!code||busy;el('auto').disabled=!code;el('go').disabled=busy;
+  el('connect').textContent=code?'断开':'连接';el('key').disabled=!!code;
+}
+function disconnect(){
+  el('remote').checked=false;epoch++;code='';el('key').value='';el('auto').checked=false;pending=false;
+  clearTimeout(timer);el('state').textContent='未连接';update();
+}
+async function call(path,body,signal){
+  const res=await fetch('http://localhost:41739/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+code},
+    body,signal,credentials:'omit',redirect:'error'});
+  if(!res.ok)throw Error(({401:'配对码失效，请重新连接',409:'正在接收其他选区',413:'设计包超过 100 MB',400:'设计包无效或超过 10000 层'})[res.status]||'连接失败');
+  return res.json();
+}
+setInterval(async()=>{
+  if(!code||busy||el('connect').disabled)return;
+  const id=epoch;
+  try{await call('status')}catch(e){if(id===epoch){disconnect();automatic=true;el('state').textContent='连接中断，正在重新发现'}}
+},8000);
+el('connect').onclick=async()=>{
+  if(code){automatic=false;return disconnect()}
+  code=el('key').value.trim();if(!code)return;
+  const id=++epoch;el('connect').disabled=true;
+  try{await call('status');el('state').textContent='● 已连接 · 仅本机';el('key').value=''}
+  catch(e){if(id===epoch){disconnect();el('state').textContent=e.message+' · 检查本地服务与网络权限'}}
+  finally{el('connect').disabled=false;update()}
+};
+const joinId=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
+let automatic=true;
+async function discover(){
+  if(code||!automatic||el('key').value||busy)return;
+  const before=epoch;
+  try{
+    const r=await fetch('http://localhost:41739/join',{method:'POST',headers:{'X-Fui-Id':joinId,'X-Fui-Role':'Figma'},redirect:'error'});
+    if(!r.ok)return;
+    const data=await r.json();
+    if(epoch!==before||code||el('key').value)return;
+    if(data.pair){el('key').value=data.pair;await el('connect').onclick()}
+    else el('state').textContent='请在工作台允许 Figma · '+data.code;
+  }catch(e){if(!code&&automatic)el('state').textContent='等待本机桥接启动…'}
+}
+setInterval(discover,3000);setTimeout(discover,700);
+let job,watchdog,upload;
+function finish(){
+  clearTimeout(watchdog);upload=null;job=null;busy=false;update();
+  if(pending){pending=false;schedule()}
+}
+function stage(label){
+  el('msg').textContent=label;
+  clearTimeout(watchdog);
+  watchdog=setTimeout(()=>{
+    if(upload)upload.abort();
+    el('msg').textContent=label+' 超时，请重试或选择较小的画框';
+    finish();
+  },60000);
+}
+let checking=false;
+setInterval(async()=>{
+  if(!code||busy||checking||!el('remote').checked)return;
+  checking=true;
+  const session=epoch;
+  try{
+    const r=await call('pending');
+    if(r.id&&session===epoch&&!busy&&el('remote').checked)run('bridge',r.id);
+  }catch{}finally{checking=false}
+},750);
+function run(type,captureId){
+  if(busy||type==='bridge'&&!code)return;
+  job={captureId,epoch,requestId:joinId+'-'+(++serial)};
+  busy=true;mode=type;update();el('save').hidden=true;stage('正在等待 Figma 响应…');
+  parent.postMessage({pluginMessage:{mode:type,captureText:el("captureText").checked,requestId:job.requestId}},'*');
+}
+let serial=0;
+el('go').onclick=()=>run('export');el('send').onclick=()=>run('bridge');
+function schedule(){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{if(!el('auto').checked)return;if(busy)pending=true;else run('bridge')},600);
+}
+window.addEventListener('message',async e=>{
+  const msg=e.data && e.data.pluginMessage;
+  if(!msg)return;
+  if(msg.changed && e.source===parent){
+    if(job&&!upload)finish();clearTimeout(timer);pending=false;if(msg.count===1&&el('auto').checked)schedule();return;
+  }
+  if(!job || msg.requestId!==job.requestId || !msg.data || upload)return;
+  const current=job,d=msg.data;
+  if(d.status){stage(d.status);return}
+  try{
+    if(d.error)throw Error(d.error);
+    if(current.captureId)d.captureId=current.captureId;
+    const blob=new Blob([JSON.stringify(d)],{type:'application/json'});
+    URL.revokeObjectURL(el('save').href);el('save').href=URL.createObjectURL(blob);el('save').hidden=false;
+    if(mode==='bridge'&&current.epoch===epoch&&code){
+      stage('正在发送到本机工作台…');
+      upload=new AbortController();
+      const result=await call('selection',blob,upload.signal);
+      if(job===current)el('msg').textContent='已发送 '+result.name+' · '+result.nodes+' 层。请在工作台导入。';
+    }else el('msg').textContent=d.root.name+' · 可保存设计包';
+  }catch(err){if(job===current)el('msg').textContent=err.message}
+  finally{if(job===current)finish()}
+});
+</script>

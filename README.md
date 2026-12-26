@@ -1,3 +1,20 @@
+# Cocos UI Workbench 2.2.0-dev.3
+
+[下载预发布安装包及校验文件](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/tag/v2.2.0-dev.3) · [安装、迁移与回退](union/MIGRATION.md) · [合集源码](union/)
+
+适用于 macOS Apple Silicon、Creator 2.4.10 和指定的 Node 24.24.0。解压校验后的安装包，将 cocos-ui-workbench 放到空工程的 packages 下。Figma 开发插件入口为 figma/manifest.json。打开扩展菜单后可导入 PSD 或本机配对 Figma。新版加入自动生成、双页签、增量保护和原生导出层级预览。首次使用先阅读迁移说明。
+
+从源码构建请在仓库根目录执行以下命令。验证环境使用 npm 11.21.3。构建只安装锁定依赖并生成面板。分发时取 union 内的 cocos-ui-workbench 与 figma 两个目录，保留包内隐藏的锁文件。
+
+```sh
+cd union
+sh build.sh
+node test.js
+CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node ../combined/tests/panel.js ../combined/tests/layout.psd
+```
+
+以下是保留的历史版本与使用说明。
+
 # Cocos UI Workbench 1.3 · Figma + PSD
 
 [下载 Creator 2.4.10 安装包](https://github.com/leocurisex48-hub/figma-ui-workbench/raw/refs/heads/main/combined/Cocos-UI-Workbench-1.3.zip) · [使用说明](combined/cocos-ui-workbench/README.md) · [合并版源码](combined/)

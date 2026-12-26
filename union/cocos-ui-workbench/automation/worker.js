@@ -1,0 +1,5 @@
+const fs=require('fs'),{create}=require('./index')
+const {snapshot,...q}=JSON.parse(fs.readFileSync(0,'utf8'))
+if(!['generate','preview'].includes(q.op))throw Error('UNKNOWN_OP')
+const call=create({project:process.argv[2],snapshot})
+process.stdout.write(JSON.stringify(call(q)))
