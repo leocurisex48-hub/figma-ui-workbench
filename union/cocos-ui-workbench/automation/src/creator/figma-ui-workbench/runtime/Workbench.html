@@ -1,0 +1,1432 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figma UI Workbench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#202238;font:14px "Microsoft YaHei",sans-serif;--p:#6045d9}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid #dedee9;border-radius:8px;background:white;padding:9px 15px}button:hover{border-color:var(--p);color:var(--p)}button.primary{background:var(--p);color:white;border-color:transparent}header,footer,.row{display:flex;align-items:center;gap:10px}header,footer{padding:0 22px;background:white}header{height:68px;border-bottom:1px solid #dedee9}strong{font:700 18px Arial;letter-spacing:-.5px}i{font:700 21px Arial;background:var(--p);border-radius:10px;color:white;padding:7px 10px}small,.muted,footer{color:#687086;font-size:12px}.push{margin-left:auto}main{display:grid;grid-template-columns:245px 1fr 286px;height:calc(100vh - 110px);min-height:490px}aside{background:white;overflow:auto;padding:20px 16px;border-inline:1px solid #e4e5ed}h3{margin:0 0 18px;font-size:15px}#tree button{width:100%;text-align:left;border:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:10px 6px;font-size:13px}#tree .on{color:var(--p);background:#efebff}#tree span{color:#8373bc;display:inline-block;width:23px}section{position:relative;overflow:hidden;background:radial-gradient(#dcdfe9 1px,transparent 1px) 0 0/16px 16px}#stage{position:absolute;inset:65px 22px 74px;display:grid;place-items:center}canvas{position:absolute;box-shadow:0 16px 44px #23264a21;cursor:crosshair}#bar{position:absolute;top:16px;left:20px;right:20px}#zoom{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:white;border:1px solid #dddfe9;padding:4px;border-radius:10px}#zoom button{padding:4px 10px;border:none}input:not([type=checkbox]),textarea{width:100%;border:1px solid #dee0e9;padding:9px;border-radius:6px;background:#fafbfc}input{accent-color:var(--p)}label{display:block;margin:15px 0 6px;font-size:13px}hr{border:0;border-top:1px solid #ebebf1;margin:22px 0}p{line-height:1.75}#dims{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}footer{height:42px;border-top:1px solid #dddfe9}dialog{border:none;border-radius:15px;padding:28px;width:510px}dialog::backdrop{background:#11142c66}#note{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#warn{color:#a24e09;white-space:pre-line;max-height:136px;overflow:auto}#badge{color:#5943bb;background:#f0edff;padding:5px 8px;border-radius:6px}@media(max-width:960px){main{grid-template-columns:180px 1fr 225px}header small{display:none}header{padding:0 10px;gap:5px}button{padding:8px}}
+#fromLink{background:#eee9ff;color:#5333c7;border-color:#d6caff}
+#linkDialog input,#frames{width:100%;padding:11px;border:1px solid #dedee9;border-radius:7px;background:white}
+#linkDialog input:focus,#frames:focus{outline:2px solid #927bf7}
+#linkStatus{color:#5542a3;min-height:24px}#linkDialog button:disabled{opacity:.55;cursor:wait}
+@media(max-width:1100px){header small{display:none}header{flex-wrap:wrap;height:auto;padding:12px}header button{font-size:13px}}
+nav{display:flex;gap:7px;padding:8px 18px;background:white;border-bottom:1px solid #e3e4ee;overflow:auto}nav button{padding:6px 11px;font-size:13px;white-space:nowrap}button:disabled{opacity:.4;cursor:default}#optimize{color:var(--p);background:#f4f1ff}
+body{display:flex;flex-direction:column;height:100vh;min-width:780px}
+main{height:auto;flex:1;min-height:400px;grid-template-columns:clamp(190px,20vw,320px) 1fr clamp(300px,26vw,430px)}
+header,footer,nav{flex-shrink:0}
+#right{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+#right h3{margin-bottom:6px}#tree{height:48%;min-height:132px;overflow:auto;margin:10px 0;resize:vertical;flex-shrink:0}
+#props{border-top:1px solid #e5e5ef;padding:14px 6px 20px 0;overflow:auto;min-height:100px}
+#raw{max-height:58vh;overflow:auto}
+#raw button,#tree button{padding-block:7px;font-size:13px;user-select:none}
+#raw button{display:block;background:none;border:none;text-align:left;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#raw button:hover,#tree button:hover,#raw button.on{background:#f2f0fc;color:var(--p)}
+#tree .before{box-shadow:inset 0 2px var(--p)}#tree .after{box-shadow:inset 0 -2px var(--p)}#tree .inside{outline:2px solid var(--p);outline-offset:-2px}
+#details,#stats{white-space:pre-line;font-size:13px;line-height:1.8}#details{max-height:50vh;overflow:auto;overflow-wrap:anywhere}
+#bar{pointer-events:none}#title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:65%}
+#tree button[hidden],#raw button[hidden]{display:none}
+#raw span{display:inline-block;width:20px;color:#8373bc}
+#raw span:hover,#tree span:hover{color:#181251;font-weight:bold}
+#tree button.on,#raw button.on{box-shadow:inset 3px 0 #8465ea}
+#tree .inside{background:#dfd8ff}#right #tree button.before{box-shadow:inset 0 2px var(--p)}#right #tree button.after{box-shadow:inset 0 -2px var(--p)}
+#right small{line-height:1.6}#right h3{margin:0}
+#tree button,#raw button{content-visibility:auto;contain-intrinsic-size:auto 32px}
+#nodeMenu{position:fixed;z-index:50;padding:5px;background:white;box-shadow:0 4px 26px #21203b33;border:1px solid #dedee9;border-radius:9px;max-height:90vh;overflow:auto}
+#nodeMenu button{display:block;width:150px;text-align:left;border:none;padding:7px 13px}#nodeMenu button:last-child{color:#bf3244}
+#nodeMenu button:hover{background:#eeeaff}#tree button span:not(:first-child){float:right;text-align:center;font-size:12px}
+#findNode{flex:1;min-width:0;padding:6px 9px;border:1px solid #dedee9;border-radius:6px}#removeNode{padding:6px 10px}
+</style><div hidden id="nodeMenu"></div>
+<header><i>W</i><strong>Figma UI Workbench</strong><small> /　Creator 2.4.10</small><button class="push" id="guide">使用说明</button><button id="demo">示例</button><button id="fromLink">导入 Figma 链接</button><button id="openFile">打开设计包</button><button id="savePack">保存设计包</button><button class="primary" id="exportBtn">导出 Prefab ↓</button><input type="file" hidden id="file" accept=".json"></header>
+<div hidden id="requests" style="padding:9px;background:#fff1ba"></div><nav><button id="bridgeBtn" style="color:#5841bc">本地桥接</button><button id="practice">层级练习</button><button id="undo">↶ 撤销</button><button id="redo">↷ 重做</button><button id="group">新建分组</button><button id="lift">解除分组</button><button id="merge">合并切图</button><button id="optimize">智能优化</button><button id="restore" class="push">还原原稿</button></nav>
+<main><aside><h3>原始图层 <small id="rawCount"></small></h3><div id="raw"></div><hr><small>资源统计</small><p id="stats"></p><p class="muted">拖入 .fui.json 文件打开设计包。也可从 Figma 链接读取画框。</p></aside>
+<section><div class="row" id="bar"><b id="title"></b><small id="size" class="push"></small></div><div id="stage"><canvas id="view"></canvas></div><div class="row" id="zoom"><button id="minus">−</button><small id="ratio"></small><button id="plus">＋</button><button id="fit">适应</button></div></section>
+<aside id="right"><h3>导出层级 <small id="count"></small></h3><div class="row"><input type="search" id="findNode" placeholder="搜索节点 · 右键更多操作"><button id="removeNode">删除</button></div><div id="tree"></div><div id="props"><div class="row"><b>图层属性</b><small id="badge" class="push"></small></div><label>节点名称</label><input id="nodeName"><div id="dims" class="muted"></div><div id="textBox"><label>显示文案</label><textarea rows="2" id="copy"></textarea><label>字号</label><input id="font" type="number" min="1" max="512"></div><label><input type="checkbox" id="active"> 默认显示 Active</label><label><input type="checkbox" id="btn"> 添加 Button 组件</label><label><input type="checkbox" id="omit"> 排除本层及子层</label><hr><b>导出设置</b><label>Prefab 文件名</label><input id="output"><p class="muted">ZIP 包含 Prefab、PNG 和配套 .meta。每次生成新 UUID，请解压到新的 assets 子目录。</p><p id="warn" class="muted"></p></div></aside></main>
+<dialog id="plan"><h3 id="planTitle"></h3><p id="details"></p><div class="row"><button id="cancelPlan" class="push">取消</button><button id="applyPlan" class="primary">确认应用</button></div></dialog><footer><span id="note" role="status"></span><span class="push">●　本地工作台　 /　v0.9</span></footer>
+<dialog id="bridgeDialog">
+<h3>Figma 本地桥接</h3>
+<p class="muted">先运行 Start-Bridge.cmd。在插件和这里输入同一个配对码。只接收本机最近一次发送的选区，导入会替换当前编辑。</p>
+<label for="bridgeKey">配对码</label><input type="password" id="bridgeKey" autocomplete="off" placeholder="桥接启动窗口中的配对码">
+<p><button id="sendCreator" disabled>发送优化稿到 Creator</button></p><p id="sentState" role="status"></p><p role="status" id="bridgeState">尚未连接</p>
+<div class="row"><button id="bridgeConnect">连接</button><button id="bridgeClear" disabled>清空两份</button><button id="bridgeLoad" class="primary" disabled>导入选区</button><button id="bridgeClose">关闭</button></div></dialog>
+<dialog id="linkDialog" aria-labelledby="linkTitle">
+<h3 id="linkTitle">导入 Figma 链接</h3>
+<p class="muted">在 Figma 网页端选中画框，复制选区链接。也可以粘贴整个文件的链接，逐层选择页面和画框。大分区请先展开子层。导入前请先保存当前编辑。</p>
+<label for="designLink">文件或画框链接</label>
+<input type="url" id="designLink" placeholder="https://www.figma.com/design/…?node-id=12-34" autocomplete="off" spellcheck="false">
+<label for="figKey">个人访问令牌　<a href="https://developers.figma.com/docs/rest-api/personal-access-tokens/" rel="noreferrer" target="_blank">获取说明 ↗</a></label>
+<input type="password" id="figKey" autocomplete="off" placeholder="需要 file_content:read 权限">
+<p class="muted">仅发送给 api.figma.com，不保存到文件。关闭窗口后清空。请勿把令牌写在链接里。</p>
+<label><input type="checkbox" id="shallowLink"> 大型画框链接先列子层</label><div hidden id="chooseFrame"><label for="frames">页面与图层</label><select id="frames"></select><div class="row" style="margin-top:10px"><button id="upLevel">返回上层</button><button id="browse">展开子层</button></div></div>
+<p id="linkStatus" role="status"></p>
+<div class="row"><button class="push" id="closeLink">取消</button><button class="primary" id="readLink">读取链接</button></div></dialog>
+<dialog id="help"><h3>从 Figma 到 Creator</h3><p>本地桥接：运行 Start-Bridge.cmd，用窗口配对码连接 Figma 开发插件与工作台。插件发送后，在工作台点「本地桥接」导入。完成编辑后可发送优化稿供 Creator 插件读取。无需个人令牌。</p><p>1. 点击「导入 Figma 链接」，粘贴网页端文件或选区链接并输入只读令牌。也可以在 Figma 桌面端的插件开发菜单导入 figma/manifest.json。选中一个画框，运行插件并保存设计包。</p><p>2. 链接导入完成后，或打开 .fui.json 后，点击画布或图层修改名称、文字和按钮。复杂图层会合并成 PNG。选择保存设计包可保留修改。</p><p>3. 右侧可拖拽排序或改变父层。按 Ctrl 或 Shift 多选连续静态图合并切图。智能优化先列候选，确认后才移除容器。左侧原稿只读。用「层级练习」试操作，请先保存当前编辑。</p><p>4. 导出 ZIP，解压后把整个目录放入测试工程的 assets，保留所有 .meta。待资源导入后将 Prefab 拖入 Canvas。按钮回调需自行绑定。</p><button onclick="this.parentElement.close()">知道了</button></dialog>
+<script>'use strict';
+const P03=(function(){const module={exports:{}};
+'use strict';
+// Read TEXT before the Figma exporter flattens it. Never inspect raster contents.
+const finite=Number.isFinite;
+const unit=x=>finite(x)&&x>=0&&x<=1;
+const issue=textIssue=>({textIssue});
+function extractText(n){
+ if(!n||n.type!=='TEXT')return {};
+ const {characters,fontName,fontSize,lineHeight,fills}=n;
+ if(typeof characters!=='string'||!characters.trim())return issue('MISSING_TEXT');
+ if(n.mixed||n.mixedStyle||n.mixedStyles||['runs','segments','styleRuns'].some(k=>Array.isArray(n[k])&&n[k].length>1))return issue('MIXED_STYLE');
+ if(!fontName||typeof fontName.family!=='string'||typeof fontName.style!=='string'||
+    !finite(fontSize)||!Array.isArray(fills)||!lineHeight||typeof lineHeight!=='object')
+   return issue('MIXED_OR_MISSING_STYLE');
+ if(typeof n.getStyledTextSegments==='function'){
+   try{
+     const runs=n.getStyledTextSegments(['fontName','fontSize','fills','lineHeight','letterSpacing','textDecoration','textCase','textStyleId']);
+     if(runs.length!==1)return issue('MIXED_STYLE');
+   }catch(e){return issue('UNREADABLE_STYLE')}
+ }
+ const paint=fills[0],m=n.absoluteTransform;
+ if(fills.length!==1||!paint||paint.type!=='SOLID'||paint.visible===false||
+    !paint.color||![paint.color.r,paint.color.g,paint.color.b].every(unit)||
+    !unit(n.opacity)||!unit(paint.opacity===undefined?1:paint.opacity)||
+    n.isMask||n.hasMissingFont||(n.effects||[]).some(e=>e.visible!==false)||(n.strokes||[]).length||
+    (n.textDecoration!==undefined&&n.textDecoration!=='NONE')||
+    (n.textCase!==undefined&&n.textCase!=='ORIGINAL')||
+    (n.letterSpacing!==undefined&&n.letterSpacing.value!==0)||
+    (m&&(!m[0]||!m[1]||m[0][0]!==1||m[1][1]!==1||m[0][1]!==0||m[1][0]!==0)))
+   return issue('UNSUPPORTED_STYLE');
+ const align=['LEFT','CENTER','RIGHT'].indexOf(n.textAlignHorizontal);
+ const valign=['TOP','CENTER','BOTTOM'].indexOf(n.textAlignVertical);
+ const line=lineHeight.unit==='AUTO'?fontSize*1.2:lineHeight.unit==='PIXELS'?lineHeight.value:
+   lineHeight.unit==='PERCENT'?fontSize*lineHeight.value/100:NaN;
+ if(align<0||valign<0||!finite(line)||line<=0||fontSize<=0)return issue('UNSUPPORTED_STYLE');
+ const color='#'+['r','g','b'].map(k=>('0'+Math.round(255*paint.color[k]).toString(16)).slice(-2)).join('');
+ return {textMeta:{text:characters,size:fontSize,line,align,valign,color,
+   alpha:Math.round(255*n.opacity*(paint.opacity===undefined?1:paint.opacity)),
+   fontFamily:fontName.family,fontStyle:fontName.style}};
+}
+function valid(m){
+ return !!m&&typeof m.text==='string'&&!!m.text.trim()&&finite(m.size)&&m.size>0&&finite(m.line)&&m.line>0&&
+  [0,1,2].includes(m.align)&&[0,1,2].includes(m.valign)&&typeof m.color==='string'&&/^#[0-9a-f]{6}$/i.test(m.color)&&
+  Number.isInteger(m.alpha)&&m.alpha>=0&&m.alpha<=255&&
+  ['fontFamily','fontStyle'].every(k=>m[k]===undefined||typeof m[k]==='string');
+}
+function plan(input){
+ const text=[],warnings=[],byId=new Map(),dups=new Set(),skip=new Set();
+ if(!input||input.version!==1||!Array.isArray(input.nodes))return {text,warnings:[{code:'INVALID_INPUT'}]};
+ for(const n of input.nodes){if(byId.has(n.id))dups.add(n.id);byId.set(n.id,n)}
+ const pending=[...(input.keepSubtrees||[])];
+ while(pending.length){const id=pending.pop();if(skip.has(id))continue;skip.add(id);const n=byId.get(id);if(n)pending.push(...n.children)}
+ for(const n of input.nodes){
+  const id=n.id;
+  if(skip.has(id)||n.button||n.skip||n.active===false||n.visible===false)continue;
+  if(dups.has(id)||id==null){warnings.push({id:id==null?null:id,code:'AMBIGUOUS_ID'});continue}
+  const type=String(n.type||n.kind).toLowerCase();
+  if(n.kind==='text'&&valid(n))continue;
+  const m=n.textMeta||((type==='text'||n.kind==='text')&&n);
+  // A layer name may flag a legacy raster for review, never supply its content.
+  const candidate=n.textCandidate||n.isText||n.rasterText||n.rasterizedText||type==='text'||type==='rastertext'||
+    (['image','sprite','cc.sprite','bitmap'].includes(type)&&/^(summary|confirmation|caption|title|hint|label|text|文字|文本)$/i.test(n.name||''));
+  if(!m&&!n.textIssue&&!candidate)continue;
+  if(m&&!['image','sprite','text','cc.sprite','rastertext','bitmap'].includes(type)&&n.kind!=='image')continue;
+  const mixed=[n,m].some(v=>v&&(v.mixed||v.mixedStyle||v.mixedStyles||['runs','segments','styleRuns'].some(k=>Array.isArray(v[k])&&v[k].length>1)));
+  const code=(typeof n.textIssue==='string'&&n.textIssue)||(mixed?'MIXED_STYLE':n.children.length?'NON_LEAF':!m?'NO_TEXT_METADATA':!valid(m)?'INVALID_TEXT_METADATA':null);
+  if(code){warnings.push({id,code,action:'keep',severity:!m&&!n.textCandidate&&!n.textIssue?'info':'warning'});continue}
+  const item={id};
+  for(const k of ['text','size','line','align','valign','color','alpha','fontFamily','fontStyle'])if(m[k]!==undefined)item[k]=m[k];
+  text.push(item);
+ }
+ return {text,warnings};
+}
+function applyText(n,entry){
+ if(!valid(entry)||(n.fid===undefined?n.id:n.fid)!==entry.id)throw Error('Text ID or metadata mismatch');
+ const attrs={};
+ for(const k of ['text','size','line','align','valign','color','alpha','fontFamily','fontStyle'])if(entry[k]!==undefined)attrs[k]=entry[k];
+ const result={...n,...attrs,kind:'text'};
+ if(n.type!==undefined)result.type='TEXT';
+ delete result.png;
+ return result;
+}
+function toLabel(entry,node){
+ if(!valid(entry))throw Error('Invalid text entry');
+ const style=entry.fontStyle||'';
+ return {__type__:'cc.Label',node,_enabled:true,_string:entry.text,'_N$string':entry.text,
+  _fontSize:entry.size,_lineHeight:entry.line,_enableWrapText:true,_isSystemFontUsed:true,
+  '_N$horizontalAlign':entry.align,'_N$verticalAlign':entry.valign,'_N$overflow':1,
+  '_N$fontFamily':entry.fontFamily||'Arial',_enableBold:/bold/i.test(style),_enableItalic:/italic/i.test(style)};
+}
+// Attach to a leaf only. Keep its PNG until the separate planning step succeeds.
+function attachText(figNode,leaf){
+ if(!figNode||!leaf||figNode.id!==leaf.fid||!figNode.id)throw Error('Source ID mismatch');
+ if(figNode.type!=='TEXT')return {...leaf};
+ const out={...leaf,textCandidate:true};
+ delete out.textMeta;delete out.textIssue;
+ return Object.assign(out,extractText(figNode));
+}
+module.exports={plan,extractText,attachText,applyText,toLabel};
+
+return module.exports})();
+const encoder=new TextEncoder();
+const uuid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),(v,i)=>([4,6,8,10].includes(i)?'-':'')+(i===6?v&15|64:i===8?v&63|128:v).toString(16).padStart(2,'0')).join('');
+function safeName(s){
+  const name=s.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().slice(0,64).replace(/[. ]+$/,'');
+  return !name||/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)?'Design':name;
+}
+function validate(data){
+  if(!data||data.version!==1)throw Error('请选择插件生成的 .fui.json 文件');
+  let count=0;
+  function visit(n,depth){
+    if(++count>10000||depth>80)throw Error('层级过深或节点超过 10000 个，请拆分画框');
+    if(!n||typeof n.name!=='string'||!Array.isArray(n.children)||
+      !['image','fill','group','text'].includes(n.kind)||
+      ![n.x,n.y,n.w,n.h].every(v=>Number.isFinite(v)&&Math.abs(v)<1e7)||n.w<=0||n.h<=0)throw Error('图层数据或尺寸无效');
+    if(n.kind==='image'&&(typeof n.png!=='string'||!/^iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(n.png)))throw Error('PNG 数据无效');
+    if(n.kind==='fill'&&(!Array.isArray(n.rgba)||n.rgba.length!==4||!n.rgba.every(v=>Number.isFinite(v)&&v>=0&&v<=1)))throw Error('填充色无效');
+    if(n.kind==='text'&&(!/^#[0-9a-f]{6}$/i.test(n.color)||typeof n.text!=='string'||!Number.isFinite(n.size)||n.size<=0||!Number.isFinite(n.line)))throw Error('文本设置无效');
+    n.children.forEach(c=>visit(c,depth+1));
+  }
+  visit(data.root,0);
+  return data.root;
+}
+function pack(root,output,onSprite){
+  const folder=safeName(output), files={}, images=new Map(), objects=[];
+  const ref=i=>({__id__:i}), asset=id=>({__uuid__:id});
+  const add=o=>ref(objects.push(o)-1);
+  function write(file,val){files[folder+'/'+file]=val instanceof Uint8Array?val:encoder.encode(JSON.stringify(val,null,2))}
+  function sprite(n){
+    if(images.has(n.png)){
+      const cached=images.get(n.png);
+      if(onSprite)onSprite(n,cached);
+      return cached.frame;
+    }
+    const bytes=Uint8Array.from(atob(n.png),c=>c.charCodeAt(0)), view=new DataView(bytes.buffer);
+    const width=view.getUint32(16),height=view.getUint32(20);
+    const name=String(images.size+1).padStart(3,'0')+'_'+safeName(n.name);
+    const texture=uuid(),frame=uuid();
+    write('textures/'+name+'.png',bytes);
+    write('textures/'+name+'.png.meta',{ver:'2.3.7',uuid:texture,importer:'texture',type:'sprite',
+      wrapMode:'clamp',filterMode:'bilinear',premultiplyAlpha:false,genMipmaps:false,packable:true,
+      width,height,platformSettings:{},subMetas:{[name]:{ver:'1.0.6',uuid:frame,importer:'sprite-frame',
+      rawTextureUuid:texture,trimType:'none',trimThreshold:1,rotated:false,offsetX:0,offsetY:0,
+      trimX:0,trimY:0,width,height,rawWidth:width,rawHeight:height,borderTop:0,borderBottom:0,
+      borderLeft:0,borderRight:0,subMetas:{}}}});
+    const record={name,texture,frame,width,height};
+    images.set(n.png,record);
+    if(onSprite)onSprite(n,record);
+    return frame;
+  }
+  add({__type__:'cc.Prefab',_name:folder,_objFlags:0,_native:'',data:ref(1),optimizationPolicy:0,asyncLoadAssets:false,readonly:false});
+  function visit(n,parent,parentRef){
+    const x=parent?n.x-parent.x+(n.w-parent.w)/2:0;
+    const y=parent?parent.y-n.y+(parent.h-n.h)/2:0;
+    const rgb=parseInt((n.kind==='text'?n.color:'#ffffff').slice(1),16);
+    const node={__type__:'cc.Node',_name:n.name,_objFlags:0,_parent:parentRef,_children:[],_active:n.active!==false,
+      _components:[],_prefab:null,_opacity:n.alpha??255,_color:{__type__:'cc.Color',r:rgb>>16,g:(rgb>>8)&255,b:rgb&255,a:255},
+      _contentSize:{__type__:'cc.Size',width:n.w,height:n.h},_anchorPoint:{__type__:'cc.Vec2',x:.5,y:.5},
+      _trs:{__type__:'TypedArray',ctor:'Float64Array',array:[x,y,0,0,0,0,1,1,1,1]},
+      _eulerAngles:{__type__:'cc.Vec3',x:0,y:0,z:0},_skewX:0,_skewY:0,_is3DNode:false,_groupIndex:0,groupIndex:0,_id:''};
+    const id=add(node);
+    function component(type,fields){
+      node._components.push(add({__type__:'cc.'+type,_name:'',_objFlags:0,node:id,_enabled:true,_id:'',...fields}));
+    }
+    if(n.kind==='image')component('Sprite',{_materials:[asset('eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432')],
+      _srcBlendFactor:770,_dstBlendFactor:771,_spriteFrame:asset(sprite(n)),_type:0,_sizeMode:0,_isTrimmedMode:false});
+    if(n.kind==='text')component('Label',{_materials:[asset('e02d87d4-e599-4d16-8001-e14891ac6506')],
+      _srcBlendFactor:770,_dstBlendFactor:771,_string:n.text,'_N$string':n.text,_fontSize:n.size,
+      _lineHeight:n.line,_enableWrapText:true,_isSystemFontUsed:true,'_N$horizontalAlign':n.align??0,
+      '_N$verticalAlign':n.valign??0,'_N$fontFamily':'Arial','_N$overflow':1,...(n.textMeta?P03.toLabel({...n,id:n.fid},id):{_enableBold:/bold/i.test(n.fontStyle||''),_enableItalic:/italic/i.test(n.fontStyle||''),'_N$fontFamily':n.fontFamily||'Arial'})});
+    if(n.button)component('Button',{clickEvents:[],'_N$interactable':true,'_N$transition':0,transition:0,'_N$target':id});
+    for(const c of n.children)if(!c.skip)node._children.push(visit(c,n,id));
+    node._prefab=add({__type__:'cc.PrefabInfo',root:ref(1),asset:ref(0),fileId:uuid().replaceAll('-','').slice(0,22),sync:false});
+    return id;
+  }
+  visit(root,null,null);
+  write(folder+'.prefab',objects);
+  write(folder+'.prefab.meta',{ver:'1.3.2',uuid:uuid(),importer:'prefab',optimizationPolicy:0,asyncLoadAssets:false,readonly:false,subMetas:{}});
+  return files;
+}
+// ZIP store mode. UTF-8 paths; PNG data is already compressed.
+function zip(files){
+  const chunks=[],directory=[];
+  let offset=0,total=0;
+  const table=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);return n});
+  const header=(len,fields)=>{
+    const a=new Uint8Array(len),v=new DataView(a.buffer);
+    for(const [pos,num,size] of fields)size===2?v.setUint16(pos,num,true):v.setUint32(pos,num,true);
+    return a;
+  };
+  for(const [key,data] of Object.entries(files)){
+    const name=encoder.encode(key);
+    let crc=-1;
+    for(const b of data)crc=(crc>>>8)^table[(crc^b)&255];
+    const fields=[[4,20,2],[6,2048,2],[12,33,2],[14,~crc],[18,data.length],[22,data.length],[26,name.length,2]];
+    chunks.push(header(30,[[0,0x04034b50],...fields]),name,data);
+    directory.push(header(46,[[0,0x02014b50],[4,20,2],...fields.map(([p,n,s])=>[p+2,n,s]),[42,offset]]),name);
+    offset+=30+name.length+data.length;
+    total+=46+name.length;
+  }
+  const n=directory.length/2;
+  return new Blob([...chunks,...directory,header(22,[[0,0x06054b50],[8,n,2],[10,n,2],[12,total],[16,offset]])],{type:'application/zip'});
+}
+if(typeof module!=='undefined')module.exports={validate,pack,zip,safeName};</script><script>// A recipe holds the edited hierarchy and overrides, never source PNGs or credentials.
+const Recipes=(()=>{
+  const fields=['name','active','locked','skip','button','text','size','line','color','alpha','align','valign'];
+  function index(tree){
+    const out=new Map();
+    function visit(n){
+      if(n.fid){
+        if(typeof n.fid!=='string'||out.has(n.fid))throw Error('图层 ID 缺失或重复，请检查原稿');
+        out.set(n.fid,n);
+      }
+      n.children.forEach(visit);
+    }
+    visit(tree);return out;
+  }
+  function sources(n){
+    if(n.parts)return n.parts;
+    if(n.copyOf)return [n.copyOf];
+    return n.fid?[n.fid]:[];
+  }
+  function capture(original,edited){
+    const raw=index(original);
+    if(!original.designSource||!original.fid)return null;
+    function encode(n){
+      const refs=sources(n),base=raw.get(refs[0]);
+      if(refs.some(id=>!raw.has(id))||(!refs.length&&n.kind!=='group'))throw Error('图层缺少原稿 ID，请从原始画框重新导入');
+      if((!n.fid||n.copyOf||refs.length>1)&&!n.localId)n.localId=Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+      const props={};
+      for(const k of fields)if(n[k]!==undefined&&(!base||k==='skip'||refs.length>1||n[k]!==base[k]))props[k]=n[k];
+      if(!base)Object.assign(props,{x:n.x-original.x,y:n.y-original.y,w:n.w,h:n.h});
+      return {refs,kind:n.kind,props,copy:!!n.copyOf,local:n.localId,children:n.children.map(encode)};
+    }
+    return {version:1,source:original.designSource,known:Array.from(raw,([id,n])=>({id,name:n.name,kind:n.kind})),tree:encode(edited)};
+  }
+  function match(recipe,original,aliases=[]){
+    if(!recipe||recipe.version!==1||recipe.source!==original.designSource)throw Error('请选择同一文件、同一画框，并使用相同的导入方式');
+    const incoming=index(original),known=new Map(recipe.known.map(s=>[s.id,s]));
+    const alias=new Map(aliases),used=new Set(),resolved=new Map(),missing=[];
+    const required=new Set();
+    (function visit(n){n.refs.forEach(id=>required.add(id));n.children.forEach(visit)})(recipe.tree);
+    for(const [id,item] of known){
+      const fid=alias.get(id)||id,n=incoming.get(fid);
+      if(!n||n.kind!==item.kind){if(required.has(id))missing.push(item);continue}
+      if(used.has(fid))throw Error('同一个新图层不能重复关联');
+      used.add(fid);resolved.set(id,n);
+    }
+    const added=Array.from(incoming.values()).filter(n=>!used.has(n.fid));
+    return {resolved,missing,added,incoming};
+  }
+  function restore(recipe,original,aliases,merge){
+    const {resolved,missing,added}=match(recipe,original,aliases);
+    if(missing.length)throw Error('请先关联缺失图层，剩余 '+missing.length+' 项');
+    const output=new Map();
+    function decode(rule){
+      const refs=rule.refs.map(id=>resolved.get(id));
+      if(refs.some(n=>!n))throw Error('映射不完整，未应用修改');
+      let n;
+      if(refs.length>1)n=merge(refs);
+      else if(refs.length)n={...refs[0]};
+      else n={kind:'group'};
+      for(const key of fields)if(Object.prototype.hasOwnProperty.call(rule.props,key))n[key]=rule.props[key];
+      if(!refs.length)Object.assign(n,{x:original.x+rule.props.x,y:original.y+rule.props.y,w:rule.props.w,h:rule.props.h});
+      if(rule.local)n.localId=rule.local;
+      if(rule.copy){n.copyOf=n.fid;delete n.fid;delete n.sourceId}
+      if(n.fid)output.set(n.fid,n);
+      n.children=rule.children.map(decode);
+      return n;
+    }
+    const tree=decode(recipe.tree);
+    const extra=new Set(added);
+    function append(n,parent){
+      let dest=output.get(n.fid);
+      if(extra.has(n)){
+        dest={...n,children:[]};parent.children.push(dest);
+      }
+      for(const child of n.children)append(child,dest||parent);
+    }
+    append(original,tree);
+    return tree;
+  }
+  return {capture,match,restore,index,sources};
+})();
+if(typeof module!=='undefined')module.exports=Recipes;
+
+const $=id=>document.getElementById(id);
+const canvas=$('view'),ctx=canvas.getContext('2d');
+let root,selected,layers=[],zoom=1,serial=0;
+function bitmap(w,h,paint){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  paint(c.getContext('2d'));return c.toDataURL().split(',')[1];
+}
+function rounded(c,w,h,r){
+  c.moveTo(r,0);c.arcTo(w,0,w,h,r);c.arcTo(w,h,0,h,r);
+  c.arcTo(0,h,0,0,r);c.arcTo(0,0,w,0,r);c.closePath();
+}
+function demo(){
+  const group=(name,x,y,w,h)=>({kind:'group',name,x,y,w,h,children:[]});
+  const image=(name,x,y,w,h,paint)=>({...group(name,x,y,w,h),kind:'image',png:bitmap(w,h,paint)});
+  const text=(name,x,y,w,h,content,size,color)=>({...group(name,x,y,w,h),kind:'text',size,line:size*1.25,text:content,color,align:1,valign:1});
+  const card=group('IslandReward',0,0,420,504);
+  card.children.push(image('Card',0,0,420,504,c=>{
+    c.beginPath();rounded(c,420,504,26);c.clip();c.fillStyle='#fffdf9';c.fillRect(0,0,420,504);
+    const sky=c.createLinearGradient(0,0,0,230);sky.addColorStop(0,'#8796ed');sky.addColorStop(1,'#ffccab');c.fillStyle=sky;c.fillRect(0,0,420,245);
+    const circle=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+    circle(245,135,63,'#fff4ca');for(let i=0;i<26;i++)circle((i*157)%420,(i*39)%116,1+i%2,'#fff9e6');
+    const shape=(path,color)=>{c.fillStyle=color;c.fill(new Path2D(path))};
+    shape('M0 130L65 99L126 149L158 138L235 188H0Z M300 178L380 106L420 120V190H300Z','#947da9');
+    c.fillStyle='#5e80c4';c.fillRect(0,177,420,72);
+    for(let i=0;i<20;i++){c.fillStyle='#ffdfae';c.fillRect(214+i*17%40,180+i*3,9+i%4*4,1.5)}
+    shape('M0 190 Q78 129 166 177 L231 235H0Z','#41437d');
+    shape('M98 167L109 76H132L145 167Z','#fff5db');
+    shape('M101 132L104 110H137L140 132Z M96 73L120 50L145 73Z','#ec7667');
+    c.fillStyle='#3c3865';c.fillRect(104,73,33,24);c.fillStyle='#ffd471';c.fillRect(111,75,18,17);
+    shape('M0 217 Q91 197 188 232 T420 207 V260H0Z','#fffdf9');
+  }),text('Subtitle',40,266,340,22,'D A I L Y   R E W A R D',13,'#8867cd'),
+    text('Title',30,299,360,48,'海岛签到礼',32,'#302952'),
+    text('Description',25,354,370,26,'今日奖励已送达，记得来领取',16,'#706987'));
+  const button=image('Claim',46,410,328,60,c=>{c.fillStyle='#6545d9';c.beginPath();rounded(c,328,60,17);c.fill()});
+  button.button=true;button.children.push(text('Label',46,410,328,60,'领取奖励',19,'#ffffff'));card.children.push(button);
+  return {version:1,root:card};
+}
+function show(msg){$('note').textContent=msg}
+async function load(data,isDemo=false,signal){
+  data=unpackEditor(data);
+  const seq=++serial, next=validate(data),list=[],images=new Map();
+  function walk(n,parent,depth){
+    const entry={n,parent,depth};list.push(entry);
+    if(n.kind==='fill'){
+      n.png=bitmap(2,2,c=>{const [r,g,b,a]=n.rgba;c.fillStyle='rgba('+[r*255,g*255,b*255,a].join(',')+')';c.fillRect(0,0,2,2)});
+      n.kind='image';
+    }
+    if(n.kind==='image'){
+      if(!images.has(n.png)){
+        images.set(n.png,new Image());
+      }
+      entry.img=images.get(n.png);
+    }
+    n.skip=depth>0 && n.skip===true;n.button=!!n.button;
+    for(const c of n.children)walk(c,entry,depth+1);
+  }
+  if(data.original){
+    validate({version:1,root:data.original});
+    walk(data.original,null,0);
+    list.length=0;
+  }
+  walk(next,null,0);
+  const pending=images.entries();
+  let decoded=0;
+  async function decode(){
+    for(const [png,img] of pending){
+      if(seq!==serial||signal?.aborted)return;
+      img.src='data:image/png;base64,'+png;
+      await img.decode();
+      if(++decoded%32===0)show('解码图片 '+decoded+' / '+images.size);
+    }
+  }
+  await Promise.all(Array.from({length:6},decode));
+  if(seq!==serial||signal?.aborted)return;
+  root=next;layers=list;zoom=1;startEditor(data,images);
+  $('output').value=safeName(typeof data.output==='string'?data.output:root.name);$('title').textContent=isDemo?'示例 · 海岛签到礼':root.name;
+  $('size').textContent=Math.round(root.w)+' × '+Math.round(root.h);
+  $('warn').textContent=Array.isArray(data.warnings)?data.warnings.join('\n'):'';
+  select(layers[0]);show(isDemo?'已载入内置示例，可直接试导出':'设计包已载入');
+}
+function select(e,event){
+  e=choose(e,event);
+  selected=e;const n=e.n;
+  $('nodeName').value=n.name;$('badge').textContent={image:'Sprite',text:'Label',group:'Node'}[n.kind];
+  $('btn').checked=n.button;$('omit').checked=n.skip;$('omit').disabled=n===root;
+  $('textBox').hidden=n.kind!=='text';$('copy').value=n.text||'';$('font').value=n.size||16;
+  $('dims').replaceChildren(...['x','y','w','h'].map(k=>{
+    const s=document.createElement('span');s.textContent=k.toUpperCase()+'　'+Math.round(n[k]);return s;
+  }));
+  refresh();
+}
+function refresh(){
+  const tree=$('tree');
+  const reuse=tree.childElementCount===layers.length&&layers.every((e,i)=>e.row===tree.children[i]);
+  if(!reuse)tree.replaceChildren();
+  const unique=new Set();let sprites=0,count=0;
+  for(const e of layers){
+    const n=e.n;e.hidden=n.skip||!!e.parent?.hidden;
+    e.inactive=n.active===false||!!e.parent?.inactive;
+    e.locked=!!n.locked||!!e.parent?.locked;
+    const b=reuse?e.row:document.createElement('button');b.style.paddingLeft=8+e.depth*14+'px';
+    b.className=picked.has(n)?'on':'';b.style.opacity=e.hidden?.45:1;
+    if(reuse){
+      e.collapsed=!!e.parent&&(e.parent.collapsed||folded.has(e.parent.n));b.hidden=e.collapsed;
+      b.lastChild.textContent=b.title=n.name;
+      b.firstChild.textContent=n.children.length?(folded.has(n)?'▸':'▾'):n.button?'◈':n.kind==='text'?'T':'▧';
+    }else{
+    const icon=document.createElement('span');icon.textContent=n.button?'◈':({group:'▾',image:'▧',text:'T'})[n.kind];
+    b.append(icon,n.name);b.title=n.name;bindRow(b,e);tree.append(b);e.row=b;
+    }
+    decorateRow(b,e);
+    if(!e.hidden){count++;if(e.img){sprites++;unique.add(n.png)}}
+  }
+  $('active').checked=selected.n.active!==false;
+  for(const id of ['active','btn','nodeName','font','copy','omit'])$(id).disabled=selected.locked||(id==='omit'&&selected.n===root);
+  updateTools(count);
+  $('count').textContent=' · '+count;$('stats').textContent=unique.size+' 张图片　'+(sprites-unique.size)+' 次复用'+metrics();draw();
+}
+function draw(){
+  if(!root)return;
+  const box=$('stage'),scale=Math.min(box.clientWidth/root.w,box.clientHeight/root.h,1)*zoom;
+  const w=root.w*scale,h=root.h*scale,d=Math.min(devicePixelRatio,2,4096/Math.max(w,h));
+  canvas.width=Math.ceil(w*d);canvas.height=Math.ceil(h*d);canvas.style.width=w+'px';canvas.style.height=h+'px';
+  $('ratio').textContent=Math.round(scale*100)+'%';
+  ctx.scale(scale*d,scale*d);ctx.translate(-root.x,-root.y);
+  for(const e of layers){
+    if(e.hidden||e.inactive)continue;
+    const n=e.n;
+    if(e.img)ctx.drawImage(e.img,n.x,n.y,n.w,n.h);
+    if(n.kind==='text'){
+      ctx.save();ctx.beginPath();ctx.rect(n.x,n.y,n.w,n.h);ctx.clip();
+      ctx.fillStyle=n.color;ctx.globalAlpha=(n.alpha??255)/255;ctx.font=n.size+'px Arial, sans-serif';
+      ctx.textBaseline='middle';ctx.textAlign=['left','center','right'][n.align||0];
+      const lines=[];
+      for(const row of n.text.split('\n')){
+        let line='';
+        for(const ch of row){if(line&&ctx.measureText(line+ch).width>n.w){lines.push(line);line=''}line+=ch}
+        lines.push(line);
+      }
+      lines.forEach((line,i)=>ctx.fillText(line,n.x+n.w*(n.align||0)/2,n.y+(n.h-n.line*lines.length)*(n.valign||0)/2+(i+.5)*n.line));ctx.restore();
+    }
+  }
+  for(const {n,hidden,inactive} of layers)if(picked.has(n)&&n!==root&&!hidden&&!inactive){ctx.lineWidth=1.5/scale;ctx.strokeStyle='#7952ff';ctx.strokeRect(n.x,n.y,n.w,n.h)}
+}
+canvas.onclick=event=>{
+  const r=canvas.getBoundingClientRect(),x=root.x+event.offsetX*root.w/r.width,y=root.y+event.offsetY*root.h/r.height;
+  const hit=layers.slice().reverse().find(({hidden,n,inactive,locked})=>!hidden&&!inactive&&!locked&&n.x<=x&&x<=n.x+n.w&&n.y<=y&&y<=n.y+n.h);
+  if(hit){
+    reveal(hit);select(hit,event);
+    $('tree').children[layers.indexOf(hit)].scrollIntoView({block:'nearest'});
+  }
+};
+$('nodeName').oninput=e=>{selected.n.name=e.target.value;refresh()};
+$('copy').oninput=e=>{selected.n.text=e.target.value;draw()};
+$('font').onchange=e=>{const n=selected.n;n.size=Math.min(512,Math.max(1,+e.target.value));e.target.value=n.size;n.line=n.size*1.25;draw()};
+$('btn').onchange=e=>{selected.n.button=e.target.checked;refresh()};
+$('omit').onchange=e=>{selected.n.skip=e.target.checked;refresh()};
+$('minus').onclick=()=>{zoom=Math.max(.25,zoom/1.2);draw()};
+$('plus').onclick=()=>{zoom=Math.min(3,zoom*1.2);draw()};
+$('fit').onclick=()=>{zoom=1;draw()};
+$('guide').onclick=()=>$('help').showModal();
+$('demo').onclick=()=>load(demo(),true);
+$('openFile').onclick=()=>$('file').click();
+async function openPack(f){
+  if(!f)return;
+  try{if(f.size>100*1024*1024)throw Error('文件超过 100 MB');await load(JSON.parse(await f.text()))}
+  catch(e){show('导入失败 · '+e.message)}
+}
+$('file').onchange=e=>{openPack(e.target.files[0]);e.target.value=''};
+window.ondragover=e=>e.preventDefault();
+window.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)openPack(e.dataTransfer.files[0])};
+$('savePack').onclick=()=>{
+  if(!root)return;
+  const output=safeName($('output').value);
+  const data={...saveTrees(),version:1,output,warnings:$('warn').textContent.split('\n').filter(Boolean)};
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  if(blob.size>100*1024*1024){show('设计包超过 100 MB，请拆分画框');return}
+  const a=document.createElement('a');a.download=output+'.fui.json';a.href=URL.createObjectURL(blob);a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);show('已生成可编辑的设计包');
+};
+$('exportBtn').onclick=()=>{
+  try{
+    const out=safeName($('output').value);
+    const files=pack(root,out);
+    const a=document.createElement('a');a.download=out+'.zip';a.href=URL.createObjectURL(zip(files));a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);show('已生成 '+out+'.zip · '+Object.keys(files).length+' 个文件');
+  }catch(e){show('导出失败 · '+e.message)}
+};
+window.onresize=draw;
+async function loadExample(){await load(demo(),true)}
+loadExample().catch(e=>show(e.message));
+// Layout coordinates stay absolute until pack() computes parent-relative positions.
+let folded=new WeakSet(),original, picked=new Set(), anchor, undoStack=[], redoStack=[], cache=new Map(), dragged;
+const cloneTree=n=>({...n,children:n.children.map(cloneTree)});
+function each(n,fn,depth=0){
+  fn(n,depth);
+  for(const child of n.children)each(child,fn,depth+1);
+}
+function unpackEditor(data){
+  if(!data?.textures)return data;
+  if(!Array.isArray(data.textures))throw Error('设计包资源表无效');
+  const expand=(key,value)=>key==='png'&&Number.isInteger(value)?data.textures[value]:value;
+  return JSON.parse(JSON.stringify(data),expand);
+}
+function saveTrees(){
+  const ids=new Map();
+  function compact(n){
+    const copy={...n,children:n.children.map(compact)};
+    if(n.kind==='image'){
+      if(!ids.has(n.png))ids.set(n.png,ids.size);
+      copy.png=ids.get(n.png);
+    }
+    return copy;
+  }
+  return {root:compact(root),original:compact(original),textures:[...ids.keys()]};
+}
+function startEditor(data,images){
+  cache=images;$('findNode').value='';
+  if(!data.original)layers.forEach(({n},i)=>n.sourceId=i);
+  original=cloneTree(data.original||root);
+  picked.clear();anchor=null;undoStack=[];redoStack=[];
+  const raw=$('raw');raw.replaceChildren();
+  const rawRows=[];
+  each(original,(n,d)=>{
+    const b=document.createElement('button');
+    b.style.paddingLeft=6+d*13+'px';
+    const icon=document.createElement('span');
+    icon.textContent=n.children.length?'▾':n.kind==='text'?'T':'◇';
+    b.append(icon,n.name);rawRows.push({b,d,icon,n});
+    if(n.children.length)icon.onclick=event=>{
+      event.stopPropagation();toggleFold(n);
+      let max=Infinity;
+      for(const row of rawRows){
+        row.b.hidden=row.d>max;
+        if(!row.b.hidden)max=folded.has(row.n)?row.d:Infinity;
+        if(row.n.children.length)row.icon.textContent=folded.has(row.n)?'▸':'▾';
+      }
+    };
+    b.title=n.name;
+    b.onclick=()=>{
+      const match=layers.find(e=>e.n.sourceId===n.sourceId||e.n.sources?.includes(n.sourceId));
+      if(!match){show('此容器已移除，可通过撤销或还原原稿恢复');return}
+      reveal(match);select(match);$('tree').children[layers.indexOf(match)].scrollIntoView({block:'nearest'});
+    };
+    raw.append(b);
+  });
+  $('rawCount').textContent=' · '+raw.children.length;
+}
+function choose(e,event){
+  if(event?.shiftKey&&layers.includes(anchor)){
+    const a=layers.indexOf(anchor),b=layers.indexOf(e);
+    picked=new Set(layers.slice(Math.min(a,b),Math.max(a,b)+1).filter(v=>!v.row.hidden).map(v=>v.n));
+  }else{
+    if(event?.ctrlKey||event?.metaKey){
+      if(picked.has(e.n)&&picked.size>1)picked.delete(e.n);else picked.add(e.n);
+      if(!picked.has(e.n))e=layers.find(v=>picked.has(v.n));
+    }else picked=new Set([e.n]);
+    anchor=e;
+  }
+  return e;
+}
+function updateTools(count){
+  $('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;
+  $('merge').disabled=picked.size<2;
+  $('lift').disabled=picked.size!==1||selected.n===root||selected.n.kind!=='group';
+  const linked=new Set([...picked].flatMap(n=>n.sources||[n.sourceId]));
+  Array.from($('raw').children).forEach((b,i)=>b.classList.toggle('on',linked.has(i)));
+  show('已选 '+picked.size+' 层 · 导出 '+count+' 个节点');
+}
+function metrics(){
+  const visible=layers.filter(e=>!e.hidden);
+  return '\n最大深度 '+Math.max(...visible.map(e=>e.depth+1))+' 层　按钮 '+visible.filter(e=>e.n.button).length+' 个';
+}
+function snapshot(){return {tree:cloneTree(root),index:layers.indexOf(selected)}}
+function record(){
+  undoStack.push(snapshot());if(undoStack.length>30)undoStack.shift();redoStack=[];
+}
+function rebuild(focus){
+  validate({version:1,root});
+  layers=[];
+  function walk(n,parent,depth){
+    const e={n,parent,depth,img:n.kind==='image'?cache.get(n.png):undefined};
+    layers.push(e);n.children.forEach(c=>walk(c,e,depth+1));
+  }
+  walk(root,null,0);
+  const entry=layers.find(e=>e.n===focus)||layers[focus]||layers[0];
+  reveal(entry);select(entry);
+}
+function change(action){
+  record();
+  try{rebuild(action())}
+  catch(e){const old=undoStack.pop();root=old.tree;rebuild(old.index);show(e.message)}
+}
+function travel(from,to){
+  if(!from.length)return;
+  to.push(snapshot());const state=from.pop();root=state.tree;rebuild(state.index);
+}
+$('undo').onclick=()=>travel(undoStack,redoStack);
+$('redo').onclick=()=>travel(redoStack,undoStack);
+for(const id of ['nodeName','copy','font','btn','omit']){
+  const el=$(id),event=el.type==='checkbox'||id==='font'?'onchange':'oninput',handler=el[event];
+  el[event]=e=>{record();handler(e);$('undo').disabled=false;$('redo').disabled=true};
+}
+window.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||e.target.matches('input,textarea,select')||!(e.ctrlKey||e.metaKey))return;
+  if(['z','y'].includes(e.key.toLowerCase())){
+    e.preventDefault();$(e.shiftKey||e.key.toLowerCase()==='y'?'redo':'undo').click();
+  }
+});
+function bindRow(b,e){
+  e.collapsed=!!e.parent&&(e.parent.collapsed||folded.has(e.parent.n));
+  b.hidden=e.collapsed;
+  if(e.n.children.length){
+    const arrow=b.firstChild;
+    arrow.textContent=folded.has(e.n)?'▸':'▾';
+    arrow.onclick=event=>{event.stopPropagation();toggleFold(e.n);refresh()};
+  }
+  b.onclick=event=>select(e,event);b.draggable=!!e.parent;
+  b.ondragstart=event=>{dragged=e;event.dataTransfer.setData('text/plain',e.n.name)};
+  const clear=()=>b.classList.remove('before','after','inside');
+  const zone=event=>{
+    const r=b.getBoundingClientRect(),pos=(event.clientY-r.top)/r.height;
+    return !e.parent?'inside':pos<.28?'before':pos>.72?'after':'inside';
+  };
+  b.ondragend=()=>{dragged=null;clear()};
+  b.ondragleave=clear;
+  b.ondragover=event=>{if(dragged){event.preventDefault();clear();b.classList.add(zone(event))}};
+  b.ondrop=event=>{
+    if(!dragged)return;
+    event.preventDefault();event.stopPropagation();clear();
+    move(dragged,e,zone(event));dragged=null;
+  };
+}
+function move(a,b,zone){
+  if(!a.parent||a===b||a.locked||containsLock(a.n)||b.locked)return;
+  const dest=zone==='inside'?b:b.parent;
+  if(!dest)return;
+  for(let p=dest;p;p=p.parent)if(p===a)return show('不能把父节点移入自己的子树');
+  change(()=>{
+    const src=a.parent.n.children,arr=dest.n.children;
+    src.splice(src.indexOf(a.n),1);
+    const at=zone==='inside'?arr.length:arr.indexOf(b.n)+Number(zone==='after');
+    arr.splice(at,0,a.n);return a.n;
+  });
+}
+function siblings(){
+  const entries=layers.filter(e=>picked.has(e.n)),parent=entries[0].parent;
+  if(!parent||entries.some(e=>e.parent!==parent||e.hidden||e.locked||e.inactive||containsLock(e.n)))return;
+  const list=parent.n.children,start=list.indexOf(entries[0].n);
+  if(entries.some((e,i)=>list[start+i]!==e.n))return;
+  return {list,start,nodes:entries.map(e=>e.n)};
+}
+function bounds(nodes){
+  const x=Math.min(...nodes.map(n=>n.x)),y=Math.min(...nodes.map(n=>n.y));
+  return {x,y,w:Math.max(...nodes.map(n=>n.x+n.w))-x,h:Math.max(...nodes.map(n=>n.y+n.h))-y};
+}
+$('group').onclick=()=>{
+  const set=siblings();
+  if(!set)return show('请选中同一父层下连续的可见节点，不含根节点');
+  change(()=>{
+    const {nodes,list,start}=set;
+    const group={name:'Group',kind:'group',...bounds(nodes),children:nodes};
+    list.splice(start,nodes.length,group);return group;
+  });
+};
+$('lift').onclick=()=>{
+  const {n,parent}=selected;
+  if(!parent||n.kind!=='group'||n.button||selected.hidden||selected.inactive||selected.locked||containsLock(n))return show('只可解除可见的普通分组');
+  change(()=>{
+    const list=parent.n.children;
+    list.splice(list.indexOf(n),1,...n.children);return n.children[0]||parent.n;
+  });
+};
+function confirmPlan(title,details,apply){
+  $('planTitle').textContent=title;$('details').textContent=details;
+  $('applyPlan').hidden=!apply;
+  $('applyPlan').onclick=()=>{$('plan').close();apply()};
+  $('cancelPlan').textContent=apply?'取消':'关闭';
+  $('cancelPlan').onclick=()=>$('plan').close();$('plan').showModal();
+}
+$('restore').onclick=()=>confirmPlan('还原原稿','用首次载入的结构和属性替换当前导出树。此操作可撤销。',()=>change(()=>{root=cloneTree(original);return root}));
+$('optimize').onclick=()=>{
+  const candidates=new Set();
+  for(const e of layers){
+    const n=e.n;
+    if(!e.parent||e.hidden||e.inactive||e.locked||containsLock(n)||n.kind!=='group'||n.button||n.children.length>1||n.children.some(c=>c.skip))continue;
+    if(/mask|scroll|layout|widget|list|item|anim|slot|按钮|列表|动画|挂点|遮罩/i.test(n.name))continue;
+    if(!/^(group|frame|组|画框|容器|分组)([ _-]*\d+)?$/i.test(n.name.trim()))continue;
+    candidates.add(n);
+  }
+  if(!candidates.size)return confirmPlan('结构检查完成','没有可精简的通用容器。可手动选择连续静态图片合并切图。');
+  const count=layers.filter(e=>!e.hidden).length;
+  const summary='导出节点 '+count+' → '+(count-candidates.size)+'。仅移除下列通用空容器或单子层通用分组，保留原坐标和顺序。请确认它们不是业务挂点。\n\n';
+  confirmPlan('智能优化 · '+candidates.size+' 项',summary+[...candidates].map(n=>'• '+n.name).join('\n'),()=>change(()=>{
+    function reduce(n){
+      if(!n.children.length)return candidates.has(n)?[]:[n];
+      n.children=n.children.flatMap(reduce);
+      return candidates.has(n)?n.children:[n];
+    }
+    reduce(root);return root;
+  }));
+};
+$('merge').onclick=()=>{
+  const set=siblings();
+  if(!set||set.nodes.length<2)return show('请选同一父层下连续的可见图片，避免改变遮挡顺序');
+  const {nodes,list,start}=set,parts=[];
+  nodes.forEach(n=>each(n,c=>parts.push(c)));
+  if(parts.some(n=>n.button||n.skip||n.active===false||n.kind==='text'))return show('合并仅限静态图，请移出文字、按钮及排除项');
+  const pics=parts.filter(n=>n.kind==='image');
+  if(pics.length<2)return show('至少需要两张图片');
+  const box=bounds(pics),w=Math.ceil(box.w),h=Math.ceil(box.h);
+  if(w>4096||h>4096)return show('合图超过 4096 像素，请缩小范围');
+  const area=pics.reduce((s,n)=>s+n.w*n.h,0);
+  const note=w*h>area*1.5?'\n注意：合图面积明显增大，建议分开导出。':'';
+  confirmPlan('合并切图',parts.length+' 个节点 → 1 张 PNG · '+w+' × '+h+'\nRGBA 像素占用约 '+(w*h/262144).toFixed(2)+' MiB（不含图集与压缩）。合并后可撤销。'+note+'\n\n'+pics.map(n=>n.name).join('\n'),()=>{
+    change(()=>{
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      const g=c.getContext('2d');g.scale(w/box.w,h/box.h);
+      for(const n of pics)g.drawImage(cache.get(n.png),n.x-box.x,n.y-box.y,n.w,n.h);
+      const png=c.toDataURL('image/png').split(',')[1];
+      if(!png)throw Error('图片生成失败');
+      cache.set(png,c);
+      const stable=pics.flatMap(n=>n.parts||[n.fid]);
+      const merged={...box,fid:stable.every(Boolean)?'merged:'+JSON.stringify(stable):undefined,kind:'image',name:nodes[0].name+'_merged',png,children:[],
+        parts:pics.flatMap(n=>Recipes.sources(n)),sources:parts.flatMap(n=>n.sources||[n.sourceId]).filter(Number.isInteger)};
+      list.splice(start,nodes.length,merged);return merged;
+    });
+  });
+};
+function toggleFold(n){if(folded.has(n))folded.delete(n);else folded.add(n)}
+function reveal(e){for(let p=e.parent;p;p=p.parent)folded.delete(p.n)}
+function practice(){
+  const data=demo(),card=data.root;
+  const group={name:'Frame 24',kind:'group',x:45,y:60,w:300,h:80,children:[]};
+  const star=bitmap(28,28,c=>{
+    c.fillStyle='#fff6b3';c.fill(new Path2D('M14 0L17 11L28 14L17 17L14 28L11 17L0 14L11 11Z'));
+  });
+  for(let i=0;i<3;i++)group.children.push({name:'Star '+(i+1),kind:'image',png:star,x:180+i*35,y:47+i%2*20,w:28,h:28,children:[]});
+  card.children.splice(1,0,{...group,name:'Group 12',children:[group]});
+  return data;
+}
+$('practice').onclick=async()=>{
+  await load(practice());
+  show('练习 · 在右侧点 Star 1，按住 Shift 点 Star 3，再点击合并切图。');
+};
+
+const nodeMenu=$('nodeMenu');
+function decorateRow(b,e){
+  const n=e.n;
+  if(!e.eye){
+    e.eye=document.createElement('span');e.pin=document.createElement('span');
+    b.firstChild.after(e.pin,e.eye);
+    e.eye.onclick=ev=>{ev.stopPropagation();if(!e.locked)change(()=>{n.active=n.active===false;return n})};
+    e.pin.onclick=ev=>{ev.stopPropagation();if(!e.parent?.locked)change(()=>{n.locked=!n.locked;return n})};
+    b.oncontextmenu=ev=>{
+      ev.preventDefault();
+      if(!picked.has(n))select(e);
+      nodeMenu.hidden=false;
+      nodeMenu.style.left=Math.max(0,Math.min(ev.clientX,innerWidth-nodeMenu.offsetWidth))+'px';
+      nodeMenu.style.top=Math.max(0,Math.min(ev.clientY,innerHeight-nodeMenu.offsetHeight))+'px';
+    };
+  }
+  e.eye.title=n.active===false?'展示节点':'隐藏节点，导出时保留';
+  e.eye.textContent=n.active===false?'○':'◉';
+  e.pin.title=n.locked?'解锁':'锁定';
+  e.pin.textContent=e.locked?'🔒':'◇';
+  b.draggable=!!e.parent&&!e.locked;
+  b.style.opacity=(e.hidden||e.inactive) ? 0.5 : 1;
+  const query=$('findNode').value.trim().toLowerCase();
+  b.hidden=query?!n.name.toLowerCase().includes(query):e.collapsed;
+}
+function containsLock(n){return n.locked||n.children.some(containsLock)}
+function nodeAction(action){
+  nodeMenu.hidden=true;
+  if(!selected)return;
+  const entries=layers.filter(e=>picked.has(e.n));
+  const {n}=selected;
+  if(action==='lock'){
+    if(entries.some(e=>e.parent?.locked))return show('请先解锁父节点');
+    const lock=!n.locked;
+    return change(()=>{entries.forEach(e=>e.n.locked=lock);return n});
+  }
+  if(action==='collapse'||action==='expand'){
+    folded=new WeakSet(action==='collapse'?layers.map(e=>e.n):[]);refresh();return;
+  }
+  if(action==='path'){
+    const names=[];for(let e=selected;e;e=e.parent)names.unshift(e.n.name);
+    const temp=document.createElement('textarea');document.body.append(temp);
+    temp.value=names.join('/');temp.select();show(document.execCommand('copy')?'已复制 '+temp.value:temp.value);temp.remove();return;
+  }
+  if(entries.some(e=>e.locked))return show('请先解锁节点');
+  if(action==='rename'){$('nodeName').focus();$('nodeName').select();return}
+  if(action==='active'){
+    const active=n.active===false;
+    return change(()=>{entries.forEach(e=>e.n.active=active);return n});
+  }
+  if(action==='empty')return change(()=>{
+    const child={name:'Node',kind:'group',children:[],x:n.x,y:n.y,w:n.w,h:n.h};
+    n.children.push(child);return child;
+  });
+  if(entries.some(e=>!e.parent||containsLock(e.n)))return show('根节点或包含锁定节点，无法操作');
+  const top=entries.filter(e=>{
+    for(let p=e.parent;p;p=p.parent)if(picked.has(p.n))return false;
+    return true;
+  });
+  change(()=>{
+    let focus=top[0].parent.n;
+    for(const e of action==='bottom'?top.slice().reverse():top){
+      const list=e.parent.n.children,i=list.indexOf(e.n);
+      if(action==='duplicate'){
+        const copy=cloneTree(e.n);copy.name+=' Copy';
+        each(copy,c=>{if(c.fid)c.copyOf=c.fid;delete c.fid;delete c.localId;delete c.sourceId;delete c.sources});
+        list.splice(i+1,0,copy);focus=copy;
+      }else{
+        list.splice(i,1);
+        if(action==='top'||action==='bottom'){
+          if(action==='top')list.push(e.n);else list.unshift(e.n);
+          focus=e.n;
+        }
+      }
+    }
+    return focus;
+  });
+}
+for(const [key,label] of Object.entries({rename:'重命名',active:'显示 / 隐藏',lock:'锁定 / 解锁',duplicate:'复制节点',empty:'新建空节点',top:'置于最前',bottom:'置于最后',path:'复制节点路径',expand:'全部展开',collapse:'全部折叠',remove:'删除节点'})){
+  const b=document.createElement('button');b.textContent=label;b.onclick=()=>nodeAction(key);nodeMenu.append(b);
+}
+document.addEventListener('pointerdown',e=>{if(!nodeMenu.contains(e.target))nodeMenu.hidden=true});
+$('findNode').oninput=()=>{if(root)refresh()};
+$('active').onchange=()=>nodeAction('active');
+$('removeNode').onclick=()=>nodeAction('remove');
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape')nodeMenu.hidden=true;
+  if(!selected||document.querySelector('dialog[open]')||e.target.matches('input,textarea,select'))return;
+  const cmd=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
+  const action=cmd?(e.shiftKey?{h:'active',l:'lock',n:'empty',g:'lift'}:{d:'duplicate',g:'group'})[key]:
+    ({delete:'remove',backspace:'remove',enter:'rename'})[key];
+  if(!action)return;
+  e.preventDefault();
+  if(action==='group'||action==='lift')$(action).click();else nodeAction(action);
+});
+
+// File keys and node IDs are the only parts of pasted URLs sent to Figma.
+function parseDesignLink(value){
+  let url;
+  try{url=new URL(value.trim())}catch{}
+  const path=url?.pathname.match(/^\/(?:design|file|proto)\/([A-Za-z0-9]+)(?:\/branch\/([A-Za-z0-9]+))?(?:\/|$)/);
+  if(!path||!['https://figma.com','https://www.figma.com'].includes(url.origin)||url.username||url.password)
+    throw Error('请粘贴 figma.com 的设计文件或画框链接');
+  const id=url.searchParams.get('node-id')?.replace(/(\d)-(\d)/g,'$1:$2')||'';
+  if(id&&!/^(?:I?\d+:\d+;)*I?\d+:\d+$/.test(id))throw Error('无法识别图层编号，请重新复制选区链接');
+  return {key:path[2]||path[1],id};
+}
+async function apiRead(path,token,signal){
+  const res=await fetch('https://api.figma.com/v1/'+path,{
+    headers:{'X-Figma-Token':token},credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal
+  });
+  if(res.status===429){
+    const delay=Number(res.headers.get('Retry-After'));
+    throw Error('Figma 请求额度受限，'+(delay>0?delay+' 秒后再试':'请稍后再试')+'，也可使用设计包');
+  }
+  if([401,403].includes(res.status))throw Error('请检查令牌有效期、file_content:read 权限和文件访问权限');
+  if(res.status===404)throw Error('未找到文件或无权访问，请核对链接和账号');
+  if(!res.ok)throw Error('Figma 读取失败（HTTP '+res.status+'）');
+  return res.json();
+}
+function convertTree(source){
+  const images=[],warnings=[];
+  let count=0;
+  function visit(n,depth){
+    if(++count>10000||depth>80)throw Error('图层过多，请选择更小的画框');
+    const b=n.absoluteBoundingBox||n.absoluteRenderBounds;
+    if(!b)throw Error('无法获取图层边界：'+n.name);
+    const item={fid:n.id,name:n.name,x:b.x,y:b.y,w:b.width,h:b.height,children:[],button:/\[button\]/i.test(n.name)};
+    const visible=v=>v.visible!==false;
+    const fills=(n.fills||[]).filter(visible);
+    const solid=fills.length===1&&fills[0].type==='SOLID'?fills[0]:null;
+    const plain=!/\[merge\]/i.test(n.name)&&!n.rotation&&!n.isMask&&
+      !n.effects?.some(visible)&&!n.strokes?.some(visible)&&b.width>0&&b.height>0;
+    const rgba=solid&&[solid.color.r,solid.color.g,solid.color.b,(solid.color.a??1)*(solid.opacity??1)];
+    if(plain&&solid&&n.type==='TEXT'&&n.style?.fontSize&&n.characters?.trim()&&!n.characterStyleOverrides?.length){
+      const s=n.style;
+      return {...item,kind:'text',text:n.characters,size:s.fontSize,line:s.lineHeightPx||s.fontSize*1.2,
+        align:Math.max(0,['LEFT','CENTER','RIGHT'].indexOf(s.textAlignHorizontal)),
+        valign:Math.max(0,['TOP','CENTER','BOTTOM'].indexOf(s.textAlignVertical)),
+        color:'#'+rgba.slice(0,3).map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''),
+        alpha:Math.round(255*rgba[3]*(n.opacity??1))};
+    }
+    const kids=n.children?.filter(visible);
+    const clipped=n.clipsContent&&kids?.some(c=>{
+      const r=c.absoluteRenderBounds||c.absoluteBoundingBox;
+      return r&&(r.x<b.x||r.y<b.y||r.x+r.width>b.x+b.width||r.y+r.height>b.y+b.height);
+    });
+    if(plain&&kids&&!clipped&&!kids.some(c=>c.isMask)&&!n.cornerRadius&&!n.rectangleCornerRadii?.some(Boolean)&&
+        !n.itemReverseZIndex&&(n.opacity??1)===1&&(!fills.length||solid)){
+      item.kind='group';
+      if(solid)item.children.push({...item,fid:n.id+'#fill',name:'Background',kind:'fill',button:false,children:[],rgba});
+      for(const child of kids)item.children.push(visit(child,depth+1));
+      return item;
+    }
+    if(kids||n.type==='TEXT')warnings.push(n.name+' 已合并为 PNG');
+    const r=n.absoluteRenderBounds||b;
+    Object.assign(item,{kind:'image',x:r.x,y:r.y,w:r.width,h:r.height});
+    images.push({id:n.id,item});
+    return item;
+  }
+  return {root:visit(source,0),warnings,images};
+}
+async function readDesign(key,id,token,signal,status,browse=false){
+  const read=path=>apiRead(path,token,signal);
+  status('正在读取图层…');
+  let node;
+  if(!id||id==='0:0'){
+    const file=await read('files/'+key+'?depth=1');
+    return {pages:[file.document]};
+  }
+  const path='files/'+key+'/nodes?ids='+encodeURIComponent(id);
+  const shallow=browse||/^0:\d+$/.test(id);
+  let result=await read(path+(shallow?'&depth=1':''));
+  node=result.nodes?.[id]?.document;
+  if(!node||node.visible===false)throw Error('图层不存在或已隐藏，请重新复制可见画框的链接');
+  if(node.type==='CANVAS'||browse)return {pages:[node]};
+  if(shallow&&node.type!=='DOCUMENT'){
+    result=await read(path);
+    node=result.nodes?.[id]?.document;
+    if(!node)throw Error('图层已变更，请重新读取');
+  }
+  if(node.type==='DOCUMENT')return {pages:node.children};
+  const {root,warnings,images}=convertTree(node);
+  root.designSource='api:'+key+':'+node.id;
+  let total=0,done=0;
+  for(let i=0;i<images.length;i+=40){
+    const batch=images.slice(i,i+40);
+    status('正在请求切图 '+done+' / '+images.length);
+    const query=new URLSearchParams({ids:batch.map(x=>x.id).join(','),format:'png',scale:'1'});
+    if(result.version)query.set('version',result.version);
+    const data=await read('images/'+key+'?'+query);
+    async function worker(){
+      while(batch.length){
+        const {item,id}=batch.shift();
+        const src=data.images?.[id];
+        if(!src||new URL(src).protocol!=='https:')throw Error('无法导出图片：'+item.name);
+        // Signed image URLs must never receive the Figma API token.
+        const response=await fetch(src,{credentials:'omit',referrerPolicy:'no-referrer',signal});
+        if(!response.ok)throw Error('下载切图失败：'+item.name);
+        const bytes=new Uint8Array(await response.arrayBuffer());
+        total+=bytes.length;
+        if(total>74*1024*1024)throw Error('图片总量过大，请拆分画框');
+        let raw='';
+        for(let p=0;p<bytes.length;p+=16384)raw+=String.fromCharCode(...bytes.subarray(p,p+16384));
+        item.png=btoa(raw);
+        status('已下载 '+(++done)+' / '+images.length);
+      }
+    }
+    await Promise.all(Array.from({length:4},worker));
+  }
+  return {root,warnings,version:1};
+}
+if(typeof module!=='undefined')module.exports={parseDesignLink,readDesign,convertTree};
+
+const linkDialog=$('linkDialog'),linkInput=$('designLink'),keyInput=$('figKey'),frames=$('frames');
+let activeRequest;
+const trail=[];
+function labelAction(){
+  const type=frames.selectedOptions[0]?.dataset.type;
+  $('readLink').textContent=!type?'读取链接':type==='CANVAS'?'展开页面':type==='SECTION'?'展开分区':'导入选中图层';
+  $('browse').disabled=!['FRAME','GROUP','COMPONENT','COMPONENT_SET','INSTANCE','CANVAS','SECTION'].includes(type);
+  $('upLevel').disabled=trail.length<2;
+}
+function renderLevel(){
+  const level=trail[trail.length-1];
+  frames.replaceChildren();
+  const group=document.createElement('optgroup');group.label=level.name;
+  for(const n of level.items){
+    const option=new Option(n.name+' · '+n.type,n.id);
+    option.dataset.type=n.type;group.append(option);
+  }
+  frames.append(group);
+  if(level.selected)frames.value=level.selected;
+  $('chooseFrame').hidden=false;labelAction();
+  $('linkStatus').textContent=level.name+' · '+level.items.length+' 项。可展开子层或导入画框。';
+}
+frames.onchange=labelAction;
+$('browse').onclick=()=>runLink(true);
+$('upLevel').onclick=()=>{if(trail.length>1){trail.pop();renderLevel()}};
+
+function resetFrames(){
+  trail.length=0;
+  frames.replaceChildren();$('chooseFrame').hidden=true;$('readLink').textContent='读取链接';
+}
+function clearLink(){
+  activeRequest?.abort();activeRequest=null;
+  $('shallowLink').checked=false;keyInput.value='';linkInput.value='';resetFrames();$('linkStatus').textContent='';
+  for(const el of [keyInput,linkInput,frames,$('readLink')])el.disabled=false;
+}
+$('fromLink').onclick=()=>{clearLink();linkDialog.showModal();linkInput.focus()};
+$('closeLink').onclick=()=>{clearLink();linkDialog.close()};
+linkDialog.oncancel=clearLink;
+linkDialog.onclose=()=>{if(!linkDialog.open)clearLink()};
+linkInput.oninput=()=>{resetFrames();$('linkStatus').textContent=''};
+$('readLink').onclick=()=>runLink(false);
+async function runLink(browse){
+  if(activeRequest)return;
+  const request=new AbortController();
+  activeRequest=request;
+  let timeout;
+  const status=msg=>{
+    if(activeRequest!==request)return;
+    clearTimeout(timeout);
+    timeout=setTimeout(()=>request.abort(),120000);
+    $('linkStatus').textContent=msg;
+  };
+  const controls=[keyInput,linkInput,frames,$('readLink'),$('browse'),$('upLevel')];
+  try{
+    const {key,id}=parseDesignLink(linkInput.value);
+    const token=keyInput.value.trim();
+    if(!token||/[^\x21-\x7e]/.test(token))throw Error('请填写 Figma 个人访问令牌');
+    for(const el of controls)el.disabled=true;
+    const data=await readDesign(key,frames.value||id,token,request.signal,status,browse||(!frames.value&&$('shallowLink').checked)||['CANVAS','SECTION'].includes(frames.selectedOptions[0]?.dataset.type));
+    if(activeRequest!==request)return;
+    if(data.pages){
+      const page=data.pages[0];
+      const items=(page?.children||[]).filter(n=>n.visible!==false).map(({id,name,type})=>({id,name,type}));
+      if(!items.length)throw Error('没有可见子层，请直接导入当前图层或返回上层');
+      if(trail.length)trail[trail.length-1].selected=frames.value;
+      trail.push({name:page.name||'文件',items});
+      renderLevel();
+      return;
+    }
+    status('正在生成预览…');
+    await load(data,false,request.signal);
+    if(activeRequest!==request)return;
+    clearLink();linkDialog.close();show('已从 Figma 导入 · '+layers.length+' 个图层');
+  }catch(e){
+    status(request.signal.aborted?'读取超时，请重试或选择较小的画框':e instanceof TypeError?'连接失败，请检查网络、代理或浏览器跨域限制，也可改用设计包。':e.message);
+    request.abort();
+  }finally{
+    clearTimeout(timeout);
+    if(activeRequest===request){activeRequest=null;for(const el of controls)el.disabled=false;labelAction()}
+  }
+};
+linkDialog.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();$('readLink').click()}};
+// Pairing is memory-only. A new snapshot never replaces unsaved work automatically.
+{
+  const modal=$('bridgeDialog'),key=$('bridgeKey'),state=$('bridgeState'),connect=$('bridgeConnect'),
+    clear=$('bridgeClear'),receive=$('bridgeLoad'),entry=$('bridgeBtn');
+  let pair='',timer,revision=0,controller;
+  function stop(){
+    $('requests').hidden=true;clearTimeout(timer);controller?.abort();pair='';key.value='';key.disabled=false;
+    $('sendCreator').disabled=true;$('sentState').textContent='';receive.disabled=clear.disabled=true;connect.textContent='连接';entry.textContent='本地桥接';state.textContent='未连接';
+  }
+  async function request(route,method='GET',body){
+    const abort=new AbortController(),signal=controller.signal;
+    const cancel=()=>abort.abort(),timeout=setTimeout(cancel,30000);
+    signal.addEventListener('abort',cancel);
+    try{
+    const res=await fetch('http://127.0.0.1:41739/'+route,{method,body,headers:{Authorization:'Bearer '+pair},
+      redirect:'error',credentials:'omit',signal:abort.signal});
+    if(!res.ok)throw Error(res.status===401?'配对码失效，请重新连接':'桥接请求失败 '+res.status);
+    return res.status===204?null:await res.json();
+    }finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel)}
+  }
+  async function poll(){
+    const session=controller;
+    try{
+      const {current,optimized}=await request('status');
+      if(controller!==session)return;
+      key.disabled=true;key.value='';connect.textContent='断开';
+      entry.textContent=current&&current.revision!==revision?'● 新选区':'● 已连接';
+      receive.disabled=!current;clear.disabled=!current&&!optimized;
+      $('sendCreator').disabled=!root;
+      state.textContent=current?current.name+' · '+current.nodes+' 层 · 第 '+current.revision+' 次更新':'已连接，等待插件发送选区';
+      if(controller===session)await approvals();
+      if(controller===session&&!session.signal.aborted)timer=setTimeout(poll,2500);
+    }catch(e){
+      if(session.signal.aborted)return;
+      stop();state.textContent=e instanceof TypeError?'无法连接。请检查桥接服务，并允许浏览器访问本地网络。':e.message;
+    }
+  }
+  entry.onclick=()=>modal.showModal();
+  $('bridgeClose').onclick=()=>modal.close();
+  modal.onclose=()=>{key.value=''};
+  connect.onclick=async()=>{
+    if(pair)return stop();
+    pair=key.value.trim();if(!pair){state.textContent='请输入配对码';return}
+    controller=new AbortController();revision=0;state.textContent='连接中…';await poll();
+  };
+  clear.onclick=async()=>{
+    if(!confirm('清空桥接中的选区和优化稿？工作台画面不受影响。'))return;
+    try{await request('selection','DELETE');state.textContent='已清空';receive.disabled=clear.disabled=true}
+    catch(e){state.textContent=e.message}
+  };
+  $('sendCreator').onclick=async()=>{
+    const clone=n=>({...n,children:n.children.filter(c=>!c.skip).map(clone)});
+    const out=$('sentState');
+    try{
+      out.textContent='正在发送…';
+      const result=await request('optimized','POST',JSON.stringify({version:1,root:{...clone(root),name:safeName($('output').value||root.name)}}));
+      out.textContent='已发送 '+result.name+' · '+result.nodes+' 层。请在 Creator 选择优化稿并刷新。';
+    }catch(e){out.textContent=e.message}
+  };
+  receive.onclick=()=>receiveBridge('selection');
+  window.receiveBridge=async source=>{
+    const session=controller;
+    receive.disabled=true;
+    try{
+      const data=await request(source);
+      await load(data,false,session.signal);
+      if(session.signal.aborted)return;
+      if(source==='selection')revision=data.bridgeRevision;modal.close();show('已导入桥接选区 · '+layers.length+' 层');
+    }catch(e){if(!session.signal.aborted)state.textContent=e.message}
+  };
+
+  async function approvals(code){
+    const session=controller;
+    const res=await fetch('http://127.0.0.1:41739/approve',{method:'POST',redirect:'error',
+      headers:{Authorization:'Bearer '+pair,...(code?{'X-Fui-Code':code}:{})},signal:session.signal});
+    if(!res.ok)return;
+    const list=await res.json(),box=$('requests');
+    if(session!==controller)return;
+    box.hidden=!list.length;box.replaceChildren('只允许与你的插件显示相同的短码　');
+    for(const item of list){
+      const b=document.createElement('button');
+      b.textContent='允许 '+item.role+' · '+item.code;
+      b.onclick=()=>approvals(item.code).catch(()=>show('请求已过期，请重试'));
+      box.append(b);
+    }
+  }
+  if(location.origin==='http://127.0.0.1:41739'){
+    fetch('/local-session',{method:'POST',headers:{'X-Fui-Local':'1'},redirect:'error'})
+      .then(r=>r.json()).then(d=>{if(!pair&&d.pair){key.value=d.pair;connect.click()}})
+      .catch(()=>show('请手动连接本地桥接'));
+  }
+}
+</script><script>function installMapping(rpc){
+  $('bridgeBtn').insertAdjacentHTML('afterend','<button id="openMap">节点映射</button>');
+  document.body.insertAdjacentHTML('beforeend',`
+  <dialog id="mapDialog" style="width:600px;max-width:95vw">
+    <h3>节点映射 · 0.9</h3>
+    <div class="row"><button id="pickMap">选择 Prefab…</button><button id="closeMap" class="push">关闭</button></div>
+    <p id="mapPath" style="overflow-wrap:anywhere"></p>
+    <section id="mapBody" hidden>
+      <div id="mapCount"></div>
+      <div id="repair"><h4>重新关联 Figma 图层</h4>
+        <div class="row"><select id="lost"></select> → <select id="fresh"></select><button id="linkLayer">关联</button></div>
+      </div>
+      <h4>导出节点与 Cocos 节点</h4>
+      <div class="row"><select id="rule"></select> → <select id="target"></select><button id="bindNode">绑定</button></div>
+      <p>恢复仅更改工作台，可撤销。保存只写入 .fui-sync，不修改 Prefab 或图片。</p>
+      <div class="row"><button id="resetMap">重置选择</button><button id="replay">恢复到工作台</button>
+      <button class="primary" id="saveMap">保存映射与当前规则</button></div>
+    </section><p id="mapStatus" role="status"></p>
+  </dialog>`);
+  const dialog=$('mapDialog');
+  dialog.querySelectorAll('select').forEach(el=>el.style.cssText='min-width:0;flex:1;padding:7px');
+  let state,source,recipe,aliases,rows,matched,ready,busy=false;
+  const status=text=>$('mapStatus').textContent=text;
+  const run=fn=>async()=>{
+    if(busy)return;
+    busy=true;
+    try{status('');await fn()}catch(e){status(e.message)}finally{busy=false}
+  };
+  const options=(id,list)=>$(id).replaceChildren(...list.map(([v,t])=>new Option(t,v)));
+  function flatten(r){
+    const out=[];
+    function walk(n,p){
+      const name=n.props.name||matched.resolved.get(n.refs[0])?.name||n.refs[0]||'组';
+      const path=p?p+'/'+name:name;
+      out.push({n,path});n.children.forEach(c=>walk(c,path));
+    }
+    walk(r.tree,'');return out;
+  }
+  function targets(){
+    const row=rows[$('rule').selectedIndex],used=new Set(rows.map(r=>r.n.fileId));
+    options('target',[['','解除绑定'],...state.nodes.slice(1).filter(n=>n.fileId&&(!used.has(n.fileId)||n.fileId===row.n.fileId)).map(n=>[n.fileId,n.path+' · '+n.fileId.slice(-6)])]);
+    $('target').value=row.n.fileId||'';
+    $('bindNode').disabled=!$('rule').selectedIndex;
+  }
+  function candidates(){
+    const old=matched.missing[$('lost').selectedIndex];
+    options('fresh',matched.added.filter(n=>old&&n.kind===old.kind).map(n=>[n.fid,n.name+' · '+n.fid]));
+    $('linkLayer').disabled=!$('fresh').value;
+  }
+  function refreshMap(){
+    matched=Recipes.match(recipe,source,aliases);
+    rows=flatten(recipe);
+    const ids=new Set(state.nodes.map(n=>n.fileId).filter(Boolean));
+    const current=Math.max(0,$('rule').selectedIndex);
+    $('mapCount').textContent='Figma 匹配 '+matched.resolved.size+' · 新增 '+matched.added.length+' · 待关联 '+matched.missing.length+' · Cocos 已绑定 '+rows.filter(r=>ids.has(r.n.fileId)).length+'/'+rows.length;
+    $('repair').hidden=!matched.missing.length;
+    options('lost',matched.missing.map(n=>[n.id,n.name+' · '+n.id]));candidates();
+    options('rule',rows.map(({n,path},i)=>[i,(ids.has(n.fileId)?'✓ ':n.fileId?'失效 ':'未绑定 ')+path]));
+    $('rule').selectedIndex=Math.min(current,rows.length-1);targets();
+    $('replay').disabled=!!matched.missing.length||!state.recipe;
+    $('saveMap').disabled=!ready||!!matched.missing.length;
+    $('mapBody').hidden=false;
+  }
+  function reset(){
+    $('mapBody').hidden=true;
+    if(!original||original.designSource!==state.source)throw Error('请先导入对应原始画框');
+    source=original;aliases=[];ready=!state.recipe;
+    recipe=state.recipe?JSON.parse(JSON.stringify(state.recipe)):Recipes.capture(original,root);
+    if(!recipe)throw Error('缺少原稿 ID');
+    recipe.tree.fileId=state.nodes[0].fileId;
+    refreshMap();
+    status(ready?'旧版记录仅含图片，请手动绑定节点后保存。':'请先恢复旧规则，再编辑并保存。');
+  }
+  $('openMap').onclick=()=>{
+    if(source!==original){state=null;$('mapBody').hidden=true;$('mapPath').textContent='';status('先载入新版原稿，再选择首次生成的 Prefab。')}
+    dialog.showModal();
+  };
+  $('closeMap').onclick=()=>dialog.close();
+  $('pickMap').onclick=run(async()=>{
+    const result=await rpc('mapping');
+    if(result.url){state=result;$('mapPath').textContent=result.url;reset()}
+  });
+  $('resetMap').onclick=run(reset);
+  $('lost').onchange=candidates;$('rule').onchange=targets;
+  $('linkLayer').onclick=run(()=>{aliases.push([$('lost').value,$('fresh').value]);refreshMap()});
+  $('bindNode').onclick=run(()=>{rows[$('rule').selectedIndex].n.fileId=$('target').value;refreshMap()});
+  function merge(pics){
+    const box=bounds(pics),c=document.createElement('canvas');
+    if(box.w>4096||box.h>4096||pics.some(n=>n.kind!=='image'))throw Error('无法恢复合图');
+    c.width=Math.ceil(box.w);c.height=Math.ceil(box.h);
+    const g=c.getContext('2d');g.scale(c.width/box.w,c.height/box.h);
+    for(const n of pics)g.drawImage(cache.get(n.png),n.x-box.x,n.y-box.y,n.w,n.h);
+    const png=c.toDataURL().split(',')[1],parts=pics.map(n=>n.fid);
+    if(!png)throw Error('合图失败');
+    cache.set(png,c);
+    return {...box,kind:'image',fid:'merged:'+JSON.stringify(parts),parts,sources:pics.map(n=>n.sourceId),png,children:[]};
+  }
+  function check(){if(source!==original)throw Error('原稿已变化，请重新选择')}
+  $('replay').onclick=run(()=>{
+    check();
+    const tree=Recipes.restore(recipe,original,aliases,merge);
+    change(()=>{root=tree;return root});
+    if(root!==tree)throw Error('恢复失败');
+    const dir=state.url.split('/');dir.pop();
+    const images=dir.slice();
+    for(const part of state.textureDir.split('/'))if(part==='..')images.pop();else images.push(part);
+    $('imageFolder').value=state.textureDir==='textures'?'':images.slice(0,-1).join('/');
+    $('output').value=dir.pop();$('prefabFolder').value=dir.join('/');
+    ready=true;refreshMap();dialog.close();show('已恢复，可撤销。编辑完成后请回到节点映射保存。');
+  });
+  $('saveMap').onclick=run(async()=>{
+    check();
+    const next=Recipes.capture(original,root),rename=new Map(aliases);
+    const key=(n,old)=>n.local?'local:'+n.local:JSON.stringify(n.refs.map(id=>old&&rename.get(id)||id));
+    const ids=new Map(rows.map(({n})=>[key(n,true),n.fileId]));
+    for(const {n} of flatten(next))n.fileId=ids.get(key(n,false));
+    const result=await rpc('mapping',{url:state.url,stamp:state.stamp,recipe:next,aliases});
+    state=result;reset();ready=true;refreshMap();status('已保存。需要替换图片时，请在生成 Prefab 中检查变更。');
+  });
+}
+
+// This file is included only in Creator's isolated editor frame.
+window.addEventListener('message',function setup(e){
+  if(e.source!==parent||e.data!=='creator-port'||!e.ports[0])return;
+  window.removeEventListener('message',setup);
+  const port=e.ports[0],calls=new Map();
+  let serialId=0,latest,plan;
+  function rpc(action,args={}){
+    return new Promise((resolve,reject)=>{
+      const id=++serialId;
+      calls.set(id,{resolve,reject});
+      port.postMessage({id,action,args});
+    });
+  }
+  port.onmessage=({data:{id,result}})=>{
+    const task=calls.get(id);
+    if(!task)return;
+    calls.delete(id);
+    if(!result||result.error)task.reject(Error(result?.error||'编辑器未响应'));
+    else task.resolve(result);
+  };
+  installMapping(rpc);
+  const exportButton=$('exportBtn');
+  exportButton.insertAdjacentHTML('beforebegin','<button id="zip">ZIP</button><button id="previewLast">预览</button>');
+  $('zip').onclick=exportButton.onclick;
+  exportButton.textContent='生成 Prefab';
+  document.body.insertAdjacentHTML('beforeend',`
+    <dialog id="destination">
+      <h3>生成到当前项目</h3>
+      <label>预制体名称<input id="assetName"></label>
+      <label>Prefab 目录</label><div class="row"><input id="prefabFolder" value="assets/FigmaImport"><button id="choosePrefab">选择…</button></div>
+      <label>图片目录 · 留空时放在预制体目录内</label><div class="row"><input id="imageFolder" placeholder="例如 assets/resources/images"><button id="chooseImages">选择…</button></div>
+      <p id="paths" class="muted"></p>
+      <select id="writeMode"><option value="new">新建资源，不覆盖</option><option value="preview">仅更新同尺寸图片，保留 UUID</option></select>
+      <p id="result" role="status"></p>
+      <div class="row"><button class="push" id="cancelWrite">取消</button><button class="primary" id="write">生成</button></div>
+    </dialog>
+    <dialog id="previewDialog"><h3>选择预览位置</h3>
+      <p id="generated"></p>
+      <div class="row"><button data-mode="locate">定位资源</button><button data-mode="open">打开 Prefab</button>
+      <button data-mode="canvas">当前 Canvas</button><button data-mode="selected">选中节点下</button></div>
+      <p class="muted">预览仅添加临时实例。选择父节点时可先关闭此窗口，在层级管理器中选中节点后重新点「预览」。</p>
+      <p id="previewMessage"></p>
+      <div class="row"><button data-mode="clear">清除预览</button><button class="primary push" id="finish">关闭</button></div>
+    </dialog>
+    <style>
+    #destination,#previewDialog{width:510px;max-width:95vw;overflow-wrap:anywhere}
+    #destination input,#destination select{border:1px solid #cccddd;padding:9px;border-radius:6px;width:100%;min-width:0}
+    #destination label{display:block;margin:14px 0 6px}#destination button{white-space:nowrap}
+    #result,#previewMessage{color:#a34723;white-space:pre-wrap;max-height:150px;overflow:auto}
+    #paths{white-space:pre-line}header{flex-wrap:wrap;height:auto;padding:9px 12px;gap:6px}header button{font-size:12px;padding:6px 9px}
+    </style>`);
+  const dialog=$('destination'),preview=$('previewDialog'),write=$('write');
+  function paths(){
+    plan=null;$('result').textContent='';
+    const folder=$('prefabFolder').value.trim(),images=$('imageFolder').value.trim(),name=$('assetName').value.trim();
+    $('paths').textContent=folder+'/'+name+'/'+name+'.prefab\n'+(images&&images!==folder?images+'/'+name:folder+'/'+name+'/textures');
+    write.textContent=$('writeMode').value==='new'?'生成':'检查变更';
+  }
+  dialog.oninput=paths;
+  for(const field of ['prefabFolder','imageFolder']){
+    $(field).ondrop=e=>{
+      e.stopPropagation();e.preventDefault();
+      const text=e.dataTransfer.getData('text/plain').trim().replace(/^db:\/\//,'');
+      if(/^assets(\/|$)/.test(text)){$(field).value=text;paths()}
+      else $('result').textContent='请拖入 db://assets 目录路径，或点击选择按钮';
+    };
+  }
+  for(const [id,field] of [['choosePrefab','prefabFolder'],['chooseImages','imageFolder']]){
+    $(id).onclick=async()=>{
+      try{const {folder}=await rpc('choose');if(folder){$(field).value=folder;paths()}}
+      catch(e){$('result').textContent=e.message}
+    };
+  }
+  exportButton.onclick=()=>{if(root){$('assetName').value=safeName($('output').value);paths();dialog.showModal()}};
+  $('cancelWrite').onclick=()=>dialog.close();
+  dialog.oncancel=e=>{if(write.disabled)e.preventDefault()};
+  write.onclick=async()=>{
+    for(const el of dialog.querySelectorAll('input,select,button'))el.disabled=true;
+    $('result').textContent='正在处理，请稍候…';
+    try{
+      const mode=plan?'apply':$('writeMode').value;
+      let recipe=null;
+      if(mode==='new'){
+        try{recipe=Recipes.capture(original,root)}
+        catch(e){
+          if(!window.confirm(e.message+'。是否仅生成资源，不保存节点映射？'))throw e;
+        }
+      }
+      const result=await rpc('write',{mode,token:plan?.token,folder:$('prefabFolder').value.trim(),
+        images:$('imageFolder').value.trim(),name:$('assetName').value.trim(),data:{version:1,root,recipe}});
+      if(mode==='preview'){
+        $('result').textContent=result.names.length?'待更新 '+result.names.length+' 张图片\n'+result.names.join('\n'):'图片没有变化';
+        if(result.names.length){plan=result;write.textContent='确认替换'}
+        return;
+      }
+      latest=result.url;$('output').value=$('assetName').value.trim();
+      $('generated').textContent=latest+' · '+result.images+' 张图片';
+      $('previewMessage').textContent=result.warning||'';
+      dialog.close();preview.showModal();
+    }catch(e){paths();$('result').textContent=e.message}
+    finally{for(const el of dialog.querySelectorAll('input,select,button'))el.disabled=false}
+  };
+  $('finish').onclick=()=>preview.close();
+  $('previewLast').onclick=()=>preview.showModal();
+  preview.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=async()=>{
+    btn.disabled=true;
+    try{
+      const r=await rpc('preview',{mode:btn.dataset.mode,url:latest});
+      $('previewMessage').textContent=r.message;
+    }catch(e){$('previewMessage').textContent=e.message}
+    finally{btn.disabled=false}
+  });
+  $('sendCreator').hidden=true;
+  $('props').querySelector('p.muted').textContent='点击生成 Prefab 选择工程目录。也可使用 ZIP 离线导出。';
+  $('help').querySelector('p').textContent='工作台会自动连接本地桥接。核对并允许 Figma 短码，发送画框后点击新选区导入。';
+  $('help').querySelectorAll('p')[3].textContent='生成 Prefab 可选择目录和预览位置。右键节点可复制、锁定或隐藏，删除可撤销。';
+  $('bridgeConnect').insertAdjacentHTML('afterend',' <button id="reconnect">重新启动桥接</button>');
+  $('reconnect').onclick=async()=>{
+    if($('bridgeKey').disabled)$('bridgeConnect').click();
+    try{const {pair}=await rpc('init');$('bridgeKey').value=pair;$('bridgeConnect').click()}
+    catch(e){$('bridgeState').textContent=e.message}
+  };
+  $('bridgeDialog').querySelector('.muted').textContent='在 Figma 发送选区，核对短码后点导入。导入会替换当前编辑，请先保存设计包。';
+  $('bridgeLoad').insertAdjacentHTML('afterend',' <button id="optimized">导入网页版优化稿</button>');
+  $('optimized').onclick=()=>receiveBridge('optimized');
+  rpc('init').then(({pair,folder,images})=>{
+    if(folder)$('prefabFolder').value=folder;
+    if(images)$('imageFolder').value=images;
+    $('bridgeKey').value=pair;$('bridgeConnect').click();
+  }).catch(e=>show('桥接启动失败 · '+e.message));
+});
+</script></html>
