@@ -1,9 +1,22 @@
 cc.Class({
  extends:cc.Component,
+ editor:{executeInEditMode:true},
  properties:{tabs:[cc.Toggle],off:[cc.Node],on:[cc.Node],tabKeys:'[]',claim:false,gap:0,top:0,offset:0,variants:[cc.Prefab],slot:cc.Node,item:cc.Prefab,detail:cc.Prefab,defaults:'',links:''},
  onLoad(){
   this.pending=new Set();this.paths=JSON.parse(this.links)
   const body=this.body=new cc.Node('content')
+  if(CC_EDITOR){
+   body._objFlags|=cc.Object.Flags.DontSave
+   body.anchorY=1;body.y=this.slot.height/2
+   let y=this.top
+   for(const row of JSON.parse(this.defaults)){
+    const v=row.variant||0,n=cc.instantiate(v?this.variants[v-1]:this.item)
+    body.addChild(n);n.setPosition(this.offset,-y-n.height/2);y+=n.height+this.gap
+    this.paint(this.partsOf(n,v?v+1:0),row)
+   }
+   body.setContentSize(this.slot.width,Math.max(y-this.gap,this.slot.height))
+   this.slot.addChild(body);return
+  }
   this.slot.addChild(body);body.anchorY=1;body.y=this.slot.height/2
   const sc=this.slot.addComponent(cc.ScrollView);sc.horizontal=false;sc.vertical=true;sc.content=body
   const panel=this.panel=cc.instantiate(this.detail);this.node.addChild(panel);panel.setPosition(0,0);panel.active=false
@@ -16,8 +29,8 @@ cc.Class({
   this.node.on('system-data',this.refresh,this);this.node.on('system-state',this.updateState,this)
   const initial=JSON.parse(this.defaults);this.byId=new Map(initial.map(r=>[r.id,r.variant||0]));this.refresh(initial)
  },
- onEnable(){this.syncTabs();this.tabs.forEach(t=>t.node.on('toggle',this.route,this))},
- onDisable(){this.tabs.forEach(t=>t.node.off('toggle',this.route,this))},
+ onEnable(){if(CC_EDITOR)return;this.syncTabs();this.tabs.forEach(t=>t.node.on('toggle',this.route,this))},
+ onDisable(){if(CC_EDITOR)return;this.tabs.forEach(t=>t.node.off('toggle',this.route,this))},
  syncTabs(){this.tabs.forEach((t,i)=>{this.off[i].active=!t.isChecked;this.on[i].active=t.isChecked})},
  route(t){this.syncTabs();const i=this.tabs.indexOf(t);if(i>=0&&t.isChecked)this.node.emit('system-tab',JSON.parse(this.tabKeys)[i])},
  partsOf(root,k){return this.paths[k].map(path=>path.reduce((n,i)=>n.children[i],root))},

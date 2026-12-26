@@ -1,6 +1,6 @@
 {
   "name": "cocos-ui-workbench",
-  "version": "2.4.0-dev.6",
+  "version": "2.4.0-dev.13",
   "description": "从本地 Cocos UI Workbench 导入界面",
   "main": "main.js",
   "main-menu": {

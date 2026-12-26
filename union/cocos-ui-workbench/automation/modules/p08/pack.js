@@ -119,31 +119,11 @@ function serialize(root,p,name){
   assert(bouquet&&summary&&controls.length===4&&controls.every(Boolean))
   files[script]=fs.readFileSync(path.join(__dirname,toggles.length?'runtime09.txt':'runtime.txt'))
   files[script+'.meta']=Buffer.from(JSON.stringify({ver:'1.0.5',uuid,importer:'javascript',isPlugin:false,loadPluginInWeb:true,loadPluginInNative:true,loadPluginInEditor:false,subMetas:{}}))
-  a[1]._components.push(ref(a.push({__type__:classId(uuid),node:ref(1),_enabled:true,controls,actions,...(toggles.length?{toggles,normalStates,checkedStates}:{}),summary,bouquet,defaultFrame:a[bouquet.__id__]._spriteFrame,popup,splash,light})-1))
+  a[1]._components.push(ref(a.push({__type__:classId(uuid),node:ref(1),_enabled:true,controls,actions,...(toggles.length?{toggles,normalStates,checkedStates}:{}),summary,bouquet,popup,splash,light})-1))
  }
  JSON.stringify(a,(k,v)=>{if(k==='__id__')assert(Number.isInteger(v)&&a[v]);return v})
  files[prefab]=Buffer.from(JSON.stringify(a,null,2))
  return files
 }
-function commit(project,name,files){
- assert(/^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(name),'bad name')
- const base=fs.realpathSync(project),assets=path.join(base,'assets')
- assert.equal(fs.realpathSync(assets),assets)
- const dest=path.join(assets,name)
- const absent=()=>{for(const f of [dest,dest+'.meta'])assert(!fs.lstatSync(f,{throwIfNoEntry:false}),'EXISTS')}
- absent()
- const tmp=fs.mkdtempSync(path.join(base,'.p08-'))
- try{
-  for(const [key,bytes] of Object.entries(files)){
-   const relative=key.slice(name.length+1)
-   assert(key.startsWith(name+'/')&&!relative.includes('..')&&!path.isAbsolute(relative))
-   const file=path.join(tmp,relative)
-   fs.mkdirSync(path.dirname(file),{recursive:true})
-   fs.writeFileSync(file,bytes,{flag:'wx'})
-   assert(fs.readFileSync(file).equals(Buffer.from(bytes)))
-  }
-  absent();fs.renameSync(tmp,dest)
- }catch(e){fs.rmSync(tmp,{recursive:true,force:true});throw e}
- return 'db://assets/'+name+'/'+name+'.prefab'
-}
+const commit=require('../../layout')
 module.exports={classId,gradient,materialize,serialize,commit}

@@ -1,0 +1,43 @@
+const Event=Object.freeze({tab:'ui-tab',item:'ui-item',data:'ui-data',action:'ui-action',select:'ui-select'})
+cc.Class({
+ extends:cc.Component,
+ properties:{dots:[cc.Node],keys:[cc.String],initial:0,tabs:[cc.Node],normal:[cc.Node],checked:[cc.Node],pages:[cc.Node],rows:[cc.Node],titles:[cc.Node],buttons:[cc.Node],detail:[cc.Node],closes:[cc.Node]},
+ onLoad(){
+  this.records=this.rows.map((n,i)=>{const [,key,id]=n.name.split(/[:：]/);return {key:key.toLowerCase(),id,title:this.titles[i]?this.titles[i].getComponent(cc.Label).string:id}})
+  this.index=this.initial;this.pending=new Map();this.draw()
+ },
+ draw(){
+  this.tabs.forEach((t,i)=>{const yes=this.index===i;this.normal[i].active=!yes;this.checked[i].active=yes;if(this.pages[i])this.pages[i].active=yes})
+  this.rows.forEach((n,i)=>{const r=this.records[i];n.active=!!r&&r.key===this.keys[this.index];if(r&&this.titles[i])this.titles[i].getComponent(cc.Label).string=r.title})
+  if(this.detail.length)this.detail[0].active=false
+ },
+ refresh(rows){
+  if(!Array.isArray(rows)||rows.length>this.rows.length||new Set(rows.map(r=>r&&r.id)).size!==rows.length||rows.some(r=>!r||typeof r.id!=='string'||!r.id||!this.keys.includes(r.key)||typeof r.title!=='string'))return false
+  this.records=rows.map(r=>({...r}));this.draw();return true
+ },
+ setDot(key,value){const n=this.dots[this.keys.indexOf(key)];if(n&&typeof value==='boolean')n.active=value},
+ select(key){const i=this.keys.indexOf(key);if(i<0||i===this.index)return;this.index=i;this.draw();this.node.emit(Event.tab,key)},
+ onEnable(){
+  this.node.on(Event.data,this.refresh,this);this.node.on(Event.select,this.select,this)
+  this.tabs.forEach((n,i)=>n.on('click',()=>this.select(this.keys[i]),this))
+  this.rows.forEach((n,i)=>n.on('click',()=>{
+   if(!n.activeInHierarchy)return
+   const r=this.records[i]
+   if(this.detail.length){this.titles[this.rows.length].getComponent(cc.Label).string=r.title;this.detail[0].active=true}
+   this.node.emit(Event.item,r.id)
+  },this))
+  this.closes.forEach(n=>n.on('click',()=>this.detail[0].active=false,this))
+  this.buttons.forEach(n=>n.on('click',()=>{
+   if(this.pending.has(n))return
+   const unlock=()=>{if(this.pending.get(n)===unlock){this.pending.delete(n);n.getComponent(cc.Button).interactable=true;this.unschedule(unlock)}}
+   this.pending.set(n,unlock);n.getComponent(cc.Button).interactable=false
+   this.scheduleOnce(unlock,this.node.hasEventListener(Event.action)?10:0.4)
+   const action=n.name.replace(/\s+\[button\]$/i,'');this.node.emit(Event.action,action,unlock)
+   if(/^(btnClose|btnCancel|关闭按钮|\[close\])$/i.test(action))this.node.active=false
+  },this))
+ },
+ onDisable(){
+  for(const n of [this.node,...this.tabs,...this.rows,...this.closes,...this.buttons])n.targetOff(this)
+  this.pending.forEach(f=>f());if(this.detail.length)this.detail[0].active=false
+ }
+})

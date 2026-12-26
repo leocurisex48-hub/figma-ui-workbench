@@ -39,7 +39,7 @@ function read(project,url){
     url.split('/').some(s=>!s||s.startsWith('.')))throw Error('请选择项目 assets 内的 Prefab');
   const base=fs.realpathSync(project),file=path.join(base,url);
   if(fs.realpathSync(file)!==file)throw Error('不支持链接路径');
-  const index=indexPath(base,path.dirname(file));
+  const index=indexPath(base,url.includes('/prefab/dialog/')&&fs.existsSync(indexPath(base,file))?file:path.dirname(file));
   if(!fs.existsSync(index))throw Error('没有找到首次导入的 .fui-sync 记录，请选择原生成路径');
   const raw=regular(index),map=JSON.parse(raw);
   if(map.version!==1||!Array.isArray(map.rows))throw Error('不支持的映射版本');

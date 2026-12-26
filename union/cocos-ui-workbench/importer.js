@@ -31,7 +31,7 @@ function segment(s){
   if(typeof s!=='string'||!s||s!==safeName(s)||s.startsWith('.')||/[\\/:]/.test(s))throw Error('目录或名称无效，请使用不超过 64 字符的普通名称');
   return s;
 }
-function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token,imagesFolder='',previous,decorate){
+function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token,imagesFolder='',previous,decorate,organized){
   require('./automation/preflight')()
   if(!Number.isInteger(revision)||snapshot.bridgeRevision!==revision)throw Error('选区已更新，请刷新后再导入');
   if(mode!=='new'){
@@ -87,7 +87,7 @@ function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token
   }
   const split=textures!==path.join(target,'textures');
   if(mode!=='new'&&!fs.existsSync(path.join(base,'.fui-sync')))throw Error('无映射，禁止更新');
-  const index=sync.indexPath(base,target);
+  const index=organized?null:sync.indexPath(base,target);
   if(mode!=='new'){
     if(!['preview','apply'].includes(mode)||mode==='apply'&&!token)throw Error('请先预览变更');
     check(target);
@@ -106,6 +106,13 @@ function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token
     links.get(r.name).ids.push(n.fid||null);
   });
   if(decorate)decorate(root,files,name);
+  if(organized&&mode==='new'){
+    const map=sync.record(root,files,name,links)
+    require('./mapping').attach(map,snapshot.recipe,files,name)
+    map.p11Snapshot={version:1,root}
+    map.prefabUuid=JSON.parse(files[name+'/'+name+'.prefab.meta']).uuid
+    return {url:require('./automation/layout')(base,name,files,map),images:links.size}
+  }
   if(fs.existsSync(index))throw Error('已存在历史映射，请更换名称');
   if(fs.existsSync(target)||fs.existsSync(target+'.meta'))throw Error('同名目录已存在，请更换名称。未覆盖原资源');
   // Stage outside assets. Only a complete folder is presented to AssetDB.

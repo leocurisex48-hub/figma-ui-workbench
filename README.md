@@ -1,4 +1,6 @@
-# Cocos UI Workbench 2.4.0-dev.6
+# Cocos UI Workbench 2.4.0-dev.13-r1
+
+**[美术画框与交互命名规范](docs/figma-art-guide.zh-CN.md)** · [迁移与回退](union/MIGRATION.md) · 公开整理版，双端运行显示 2.4.0-dev.13。
 
 把 Figma 的一个画框或分层 PSD 变成 Cocos Creator 可复用的界面预制体（Prefab）。可以先整理层级、合并静态图片、检查文字和按钮，再写入工程。第一次建议用空工程试做一个弹窗。
 
@@ -8,9 +10,9 @@
 
 ## 整套系统一次生成
 
-把主界面、列表卡片和详情放入一个系统父 Frame，选中最外层发送。详见[美术编排](union/系统编排.md)和[快速使用](union/快速使用.md)。文档中的 CardsTabs.json 是本地演示文件，公开包不含项目样本。可按示意自行搭建「节日礼包系统」。
+把主界面、列表卡片和详情放入一个系统父 Frame，选中最外层发送。详见[美术编排](union/系统编排.md)和[快速使用](union/快速使用.md)。普通一键按局部层级、同名键和明确双态识别交互。无明确目标时请检查提示，业务操作由项目接入。
 
-- **一键新建** 生成入口、卡片、详情、共享资源及交互控制器，不加载模型。示例入口为 `assets/FestivalGiftSystem/FestivalGiftSystem.prefab`。已有同名目录会停止。
+- **一键新建** 生成入口、卡片、详情、共享资源及交互控制器，不加载模型。示例入口为 `assets/FestivalGiftSystem/prefab/dialog/FestivalGiftSystem.prefab`。已有同名目录会停止。
 - **AI 新建并生成脚本草稿** 仅适用于未手改的完整系统。详情动作名与文字一致，限领取或购买。本地模型分类，固定生成器组装 TS，结果框可下载到工程外审查。按 Shift 点击仅取草稿。支付和发奖由项目接入。
 - 模型不随包分发。已验证的独立本地目录 `~/.workbench/local-ai-v1/` 下放 Qwen3-0.6B Q8_0 的 `qwen.gguf`、`llama-b13718/llama-completion` 与同版动态库。仅使用自行核验的可信来源。无依赖或语义冲突时 AI 新建停止。普通生成无需配置。
 
@@ -19,16 +21,16 @@
 **只装 Creator 的快捷方式**　先保存并关闭目标工程，进入其 `packages` 目录（没有则新建），确认上一级有 project.json，使用 macOS 终端执行下面一行。校验失败或发现旧包会停止。安装前请核对下文 Node 要求，首次使用 Figma 请另取完整包。
 
 ```sh
-( set -eu; test "${PWD##*/}" = packages && test -f ../project.json || { echo "请进入目标 Creator 项目的 packages 目录"; exit 1; }; for p in cocos-ui-workbench figma-ui-workbench; do if [ -e "$p" ] || [ -L "$p" ]; then echo "已存在 $p，请先备份移出"; exit 1; fi; done; if find . -mindepth 2 -maxdepth 2 -name package.json -exec grep -El '"name"[[:space:]]*:[[:space:]]*"(cocos|figma)-ui-workbench"' {} + | grep -q .; then echo "发现同名扩展，请先移出"; exit 1; fi; d=$(mktemp -d); trap 'rm -rf "$d"' EXIT; curl -fLsS https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.6/Creator-2.4.0-dev.6.zip -o "$d/c.zip"; echo "4b417c3bb884d5a64acad722cb30d40e558769efb7fa491cb564534700c139e0  $d/c.zip" | shasum -a 256 -c -; unzip -q "$d/c.zip" -d "$d"; mkdir cocos-ui-workbench; ditto "$d/cocos-ui-workbench" cocos-ui-workbench; echo "已安装 2.4.0-dev.6" )
+( set -eu; test "${PWD##*/}" = packages && test -f ../project.json || { echo "请进入目标 Creator 项目的 packages 目录"; exit 1; }; for p in cocos-ui-workbench figma-ui-workbench; do if [ -e "$p" ] || [ -L "$p" ]; then echo "已存在 ${p}，请先备份移出"; exit 1; fi; done; if find . -mindepth 2 -maxdepth 2 -name package.json -exec grep -El '"name"[[:space:]]*:[[:space:]]*"(cocos|figma)-ui-workbench"' {} + | grep -q .; then echo "发现同名扩展，请先移出"; exit 1; fi; d=$(mktemp -d); trap 'rm -rf "$d"' EXIT; curl -fLsS https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.13-r1/Creator-2.4.0-dev.13-r1.zip -o "$d/c.zip"; echo "5e04cd5e3fd54705e6bfbd4378eb2440a01a1d93c0974f7cd6024772681356a5  $d/c.zip" | shasum -a 256 -c -; unzip -q "$d/c.zip" -d "$d"; mkdir cocos-ui-workbench; ditto "$d/cocos-ui-workbench" cocos-ui-workbench; echo "已安装 2.4.0-dev.13-r1（运行显示 dev.13）" )
 ```
 
 **完整安装**
 
-1. 到 [发布页](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/tag/v2.4.0-dev.6) 的 Assets 下载 **Workbench-2.4.0-dev.6.zip**、**MIGRATION.md** 和 **SHA256SUMS**，放在同一个空目录。GitHub 自动提供的 Source code 需要自行构建。
+1. 到 [发布页](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/tag/v2.4.0-dev.13-r1) 的 Assets 下载 **Workbench-2.4.0-dev.13-r1-public.zip**、**MIGRATION.md** 和 **SHA256SUMS**，放在同一个空目录。GitHub 自动提供的 Source code 需要自行构建。
 2. 在该目录打开终端，执行 `shasum -a 256 -c SHA256SUMS`。请同时下载发布页其余附件，所有校验项都应显示 OK。解压后确认能找到 `cocos-ui-workbench/package.json` 和 `figma/manifest.json`。把解压目录放在长期保留的位置。
 3. 按[迁移说明](union/MIGRATION.md)核对 Node 可执行文件。可用 `node -v` 和 `shasum -a 256 "$(command -v node)"` 检查版本和摘要。版本相同也要匹配摘要。若 Creator 找不到它，在启动 Creator 的环境中将 `CUI_NODE` 指向该可执行文件的绝对路径。
-4. **Creator 端**。保存并关闭目标工程，把整个 `cocos-ui-workbench` 复制到该工程的 `packages` 下，缺目录可新建。确认路径为 `工程/packages/cocos-ui-workbench/package.json`。打开工程，从 **扩展 → Cocos UI Workbench** 进入。看到「打开设计包」「导入 PSD」「生成 Prefab」即已打开目标面板。
-5. **Figma 桌面端**。打开设计文件，在主菜单选 **Plugins → Development → Import plugin from manifest…**（插件 → 开发 → 从清单导入插件），选择解压的 `figma/manifest.json`。再到 Plugins → Development 找到 **Figma UI Workbench · 本地桥接** 并运行。窗口出现「发送当前选区」「读取选区」即成功。这里显示的 **P01 1.2.0** 是兼容发送端版本。
+4. **Creator 端**。保存并关闭目标工程，把整个 `cocos-ui-workbench` 复制到该工程的 `packages` 下，缺目录可新建。确认路径为 `工程/packages/cocos-ui-workbench/package.json`。打开工程，从 **扩展 → Cocos UI Workbench** 进入。确认「一键新建」可见，低频操作在「更多」。
+5. **Figma 桌面端**。打开设计文件，在主菜单选 **Plugins → Development → Import plugin from manifest…**（插件 → 开发 → 从清单导入插件），选择解压的 `figma/manifest.json`。再到 Plugins → Development 找到 **Figma UI Workbench · 本地桥接** 并运行。确认「发送当前选区」可见。
 
 ## 连接与发送
 
@@ -38,17 +40,17 @@
 | 配对 | 保持目标 Creator 工作台打开，它会启动本机桥接。若插件先显示等待，稍候核对两端短码，只在工作台点与插件一致的「允许」 | 插件显示「已连接 · 仅本机」，发送按钮可用 |
 | 手动发送 | 点「发送当前选区」，等待导出结束，期间不要换选区 | 插件显示「已发送」、名称和层数 |
 | 自动发送 | 可选，勾选「切换选区自动发送」，再单选另一个画框，停留等待。只改内容时请手动重发 | 成功消息变为新画框名称。结束后取消勾选 |
-| 接收 | 工作台先「保存设计包」备份当前编辑，再点「新选区」或「本地桥接」，核对最近一份选区，点「导入选区」 | 画布和节点树换成目标设计。此时还没有写入 Prefab |
+| 接收 | 核对自动接收的名称和层级，有未保存编辑时优先备份再确认导入 | 此时尚未写入工程 |
 
 正常配对无需 Figma 个人令牌，也无需另开 Start-Bridge。只有需要接受本机请求时才勾选「允许本机配对端请求当前选区」。桥接只保留最近一次发送，连续处理多个画框要逐个导入保存。
 
-**离线传递**。在 Figma 插件点「读取选区」，出现「可保存设计包」后点「保存设计包」，确认取得 `selection.fui.json`。在 Creator 工作台点「打开设计包」选择它，检查根名称与画面。此路径无需桥接配对。设计包可能含图片和文字，请仅交给获授权的人。
+**离线传递**。在 Figma 插件展开「选项与离线导出」，点「读取选区」，出现「可保存设计包」后点「保存设计包」，确认取得 `selection.fui.json`。在 Creator 工作台点「打开设计包」选择它，检查根名称与画面。此路径无需桥接配对。设计包可能含图片和文字，请仅交给获授权的人。
 
 ## 弹窗示例
 
 1. 在自己的 Figma 练习文件建一个名为 `Welcome` 的 Frame，放一张背景、一行标题和一个名为 `[button] Continue` 的按钮组。把永不单独变化的装饰放进 `[merge] Stars` 组。不要把标题或按钮放进合图组。
 2. 单选 Welcome，按上表发送并导入。确认装饰合成一张图，标题和按钮仍可独立选择。检查按钮组件，按需在右侧调整文字。业务点击逻辑需在 Creator 自行绑定。
-3. 点「生成 Prefab」，选「新建资源，不覆盖」，预制体名称填 `Welcome`，Prefab 目录选 `assets/FigmaImport`，图片目录留空，点「生成」。首次使用空目录，已有同名资源就换名。
+3. 如需自定路径，从「更多」进入原生生成，选「新建资源，不覆盖」，预制体名称填 `Welcome`，Prefab 目录选 `assets/FigmaImport`，图片目录留空，点「生成」。首次使用空目录，已有同名资源就换名。
 4. 选择「定位资源」，检查 `assets/FigmaImport/Welcome/Welcome.prefab` 和同目录下的 `textures`。用「打开 Prefab」核对层级和图片引用。要看摆放效果，用「预览」选「当前 Canvas」或「选中节点下」。
 5. 临时实例检查完点「清除预览」。正式使用时从资源管理器把 Prefab 拖入场景并自行保存。工作台不会自动保存场景。
 
@@ -70,7 +72,9 @@
 ## 更新与回退
 
 
-**更新插件**。保存场景并关闭对应工程，备份旧插件、local 配置、`.fui-sync`、资产和配套 meta。移出旧包，再整目录安装新版，避免混装。Figma 兼容端可保留。需更新时关闭插件，备份旧目录，替换原导入位置的完整 figma 目录并重新运行。路径改变时重新导入清单。核对菜单、配对和练习稿后再使用正式工程。
+**更新插件**。保存场景并关闭对应工程，备份旧插件、local 配置、`.fui-sync`、资产和配套 meta。移出旧包，再整目录安装新版，避免混装。请同步更新 Figma 端。关闭插件，备份旧目录，替换原导入位置的完整 figma 目录并重新运行。路径改变时重新导入清单。核对菜单、配对和练习稿后再使用正式工程。
+
+**适用范围**　「一键新建」按每组一个新目录输出，不能对新包直接套用旧路径增量。旧版原生输出继续使用原路径及原映射做增量。不要移动原件、删除保护文件或用新建覆盖。
 
 **仅换图**。原生输出使用同一份设计、稳定图层 ID、原目录和原名称。在「生成 Prefab」选「仅更新同尺寸图片，保留 UUID」→「检查变更」，逐张核对后才点「确认替换」。这不会同步布局、文字和组件。缺旧快照、ID 缺失或重复、临时 ID、透明或无法解码的图片、共享图分化及手绑冲突都可能阻止更新。保留原资源，修复来源或改用新目录。模板产物请新建。
 
@@ -88,7 +92,7 @@
 
 ## 开发与验证
 
-本版已在隔离 Chromium 面板经文件中继连接 Creator 2.4.10 主进程，核对系统引用、AssetDB 入口 UUID 和草稿类型。桌面实装确认面板可载入，未在用户工程执行全程生成。
+公开测试覆盖发送端模拟宿主、中文键配页、热区冲突、控制器生成与重复写入保护，并单独测试原生增量。测试不会启动真实 Figma 或 Creator。
 
 面板可独立运行。原生导出、规则优化和模板无需 AI。需要可选 AI 辅助时，由自己信任的外部客户端调用工具，先审查数据范围。下文旧版只读 MCP 与新版 Bot 写入接口权限不同。
 
@@ -102,7 +106,8 @@ Bot 在 Node 中使用 `require('./cocos-ui-workbench/automation').create({proje
 cd union
 sh build.sh
 node test.js
-node --test system.test.js
+node --test system.test.js scopes.test.js
+python3 package.py ../../workbench-dist
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node ../combined/tests/panel.js ../combined/tests/layout.psd
 ```
 

@@ -118,25 +118,90 @@ function captureText(node,b,m,base){
     opacity:node.opacity,fills:[paint],letterSpacing:node.letterSpacing,
     effects:node.effects.map(e=>e.type),strokes:0,bounds:b};
 }
+function scopedHidden(scope){
+ const hidden=new Set(),children=scope.children||[]
+ const groups=children.filter(n=>/^(tabs|benefitTabs|页签组|页签)$/i.test(n.name)&&n.visible)
+ for(const list of children.filter(n=>/^(list|列表)$/i.test(n.name))){
+  const rows=list.children||[]
+  if(!groups.length&&!rows.some(n=>/^item[:：]all[:：]/i.test(n.name)))continue
+  const missing=!list.visible?list:rows.find(n=>!n.visible&&/^item[:：]/i.test(n.name))
+  if(missing)throw Error(scope.name+' / '+missing.name+' 被隐藏，不能推断列表或卡片是否参与筛选，请确认后发送')
+ }
+ if(!groups.length){
+  const lists=children.filter(n=>n.visible&&/^(list|列表)$/i.test(n.name))
+  const details=children.filter(n=>/^(detail|详情)$/i.test(n.name))
+  if(lists.some(n=>(n.children||[]).some(r=>/^item[:：]all[:：]/i.test(r.name)))&&details.some(n=>!n.visible)){
+   const d=details[0]
+   if(lists.length!==1||details.length!==1||!lists[0].children.every(n=>n.visible&&/^item[:：]all[:：][^:：]+$/i.test(n.name))||!(d.children||[]).some(n=>n.visible&&/^btnClose( \[button\])?$/i.test(n.name))||!d.children.some(n=>n.visible&&/^(title|标题)$/i.test(n.name)))throw Error(scope.name+' / 详情：请核对独立列表与 title、btnClose')
+   hidden.add(d)
+  }
+  return hidden
+ }
+ const tabs=groups[0].children||[]
+ const clean=n=>n.name.trim().replace(/\s*\[(selected|初选)\]$/i,'')
+ const key=n=>clean(n).replace(/^(?:tab|toggle|页签|page|页面)[_ :：-]+|^(?:tab|toggle|页签|page|页面)(?=.)/i,'').replace(/Tab$/i,'').trim().toLowerCase()
+ const keys=tabs.map(key)
+ const err=n=>{throw Error(scope.name+' / '+n.name+'：请核对页签、同键页面、详情和可见性。隐藏的无关层不会发送')}
+ const wrappers=children.filter(n=>/^pages$/i.test(n.name))
+ const pages=children.filter(n=>/^(page|页面).+/i.test(n.name)&&!wrappers.includes(n)).concat([].concat(...wrappers.map(n=>n.children||[])))
+ const details=children.filter(n=>/^(详情|detail)$/i.test(n.name))
+ const lists=children.filter(n=>/^(列表|list)$/i.test(n.name)&&n.visible)
+ if(wrappers.some(n=>!n.visible))err(wrappers[0])
+ if(tabs.some(t=>(t.children||[]).some(c=>/^pressed$/i.test(c.name))))throw Error(scope.name+" / "+tabs.find(t=>(t.children||[]).some(c=>/^pressed$/i.test(c.name))).name+"：pressed 是按下反馈。仅在确为持续选中图时改名 checkMark")
+ if(tabs.some(n=>!n.visible))err(tabs.find(n=>!n.visible))
+ if(!pages.concat(details).some(n=>!n.visible))return hidden
+ if(groups.length!==1||tabs.length<2||keys.includes('')||new Set(keys).size!==keys.length)err(groups[0])
+ for(const t of tabs){
+  const parts=t.children||[]
+  if(!/^(tab.+|toggle.+|.+Tab|页签.+)$/i.test(clean(t))||/\[(button|checkbox|radio)\]/i.test(t.name)||!parts.some(n=>/^normal$/i.test(n.name))||!parts.some(n=>/^(checkMark)$/i.test(n.name)))err(t)
+ }
+ if(pages.some(n=>!n.visible)){
+  if(wrappers.length>1||pages.length!==tabs.length||pages.some(n=>!/^(page|页面).+/i.test(n.name))||keys.some(k=>pages.filter(n=>key(n)===k).length!==1))err(pages.find(n=>!n.visible))
+  pages.filter(n=>!n.visible).forEach(n=>hidden.add(n))
+ }
+ if(details.some(n=>!n.visible)){
+  const d=details[0],rows=(lists[0]&&lists[0].children)||[]
+  if(details.length!==1||lists.length!==1||!rows.length||!rows.every(n=>n.visible&&/^item[:：][^:：]+[:：][^:：]+$/i.test(n.name)&&keys.includes(n.name.split(/[:：]/)[1].toLowerCase()))||!(d.children||[]).some(n=>n.visible&&/^btnClose( \[button\])?$/i.test(n.name))||!d.children.some(n=>n.visible&&/^(title|标题)$/i.test(n.name)))err(d)
+  hidden.add(d)
+ }
+ return hidden
+}
+
 async function collect(node, warnings, budget) {
   if(--budget.remaining<0)throw Error('选区超过 10000 层，请选择较小的画框');
   const b = node.absoluteBoundingBox;
   if (!b || b.width<=0 || b.height<=0) throw Error('无法读取尺寸：'+node.name);
   const base = {fid:node.id,name:node.name,x:b.x,y:b.y,w:b.width,h:b.height,children:[],
     button:/\[button\]/i.test(node.name)};
+  const section=node.type==='SECTION';
+  const hidden=scopedHidden(node);for(const n of hidden)budget.hidden.add(n.id)
+  const pair=node.parent&&/^(tabs|benefitTabs|页签组|页签)$/i.test(node.parent.name)&&/^(tab.+|toggle.+|.+Tab|页签.+)$/i.test(node.name.replace(/\s*\[(初选|selected)\]$/i,""))&&node.children&&node.children.filter(c=>/^(normal|checkmark)$/i.test(c.name)).length===2&&node.children.some(c=>/^normal$/i.test(c.name))&&node.children.some(c=>/^(checkmark)$/i.test(c.name));
   const flat = /\[merge\]/i.test(node.name);
-  const m=node.absoluteTransform;
-  const simple=!flat && !node.isMask && !node.effects.some(e=>e.visible!==false)
+  const m=node.absoluteTransform||[[1,0,0],[0,1,0]];
+  const simple=!flat && !node.isMask && !(node.effects||[]).some(e=>e.visible!==false)
     && m[0][0]===1 && m[1][1]===1 && !m[0][1] && !m[1][0];
-  const paints=node.fills;
+  const paints=section?[]:node.fills;
   const solid=Array.isArray(paints)&&paints.length===1&&paints[0].type==='SOLID'&&paints[0].visible!==false;
   if(node.type==='TEXT'){
+    if(budget.states&&budget.captureText){
+      base.strong=typeof node.fontWeight==="number"?node.fontWeight>=600:!!(node.fontName&&/bold|heavy|black/i.test(node.fontName.style))
+      const edge=Array.isArray(node.strokes)&&node.strokes.find(s=>s.visible!==false&&s.type==="SOLID")
+      if(edge&&Number.isFinite(node.strokeWeight)&&node.strokeWeight>0){
+       const c=edge.color
+       base.taskStroke={width:node.strokeWeight,color:{r:Math.round(255*c.r),g:Math.round(255*c.g),b:Math.round(255*c.b),a:Math.round(255*(edge.opacity==null?1:edge.opacity))}}
+      }
+    }
     Object.assign(base,P03.attachText(node,base));
     if(simple && base.textMeta)return Object.assign(base,{kind:'text'},base.textMeta);
-    if(budget.captureText&&!flat)captureText(node,b,m,base);
+    if(budget.captureText&&!flat){
+      captureText(node,b,m,base);
+      const f=Array.isArray(paints)&&paints[0];
+      if(f&&f.color&&typeof node.fontSize==='number'&&node.characters&&node.characters.trim()&&!node.hasMissingFont)
+        base.labelHint={text:node.characters,size:node.fontSize,line:node.lineHeight.unit==='PIXELS'?node.lineHeight.value:node.fontSize*1.2,color:'#'+['r','g','b'].map(k=>('0'+Math.round(255*f.color[k]).toString(16)).slice(-2)).join(''),align:Math.max(0,['LEFT','CENTER','RIGHT'].indexOf(node.textAlignHorizontal)),valign:Math.max(0,['TOP','CENTER','BOTTOM'].indexOf(node.textAlignVertical)),x:b.x,y:b.y,w:b.width,h:b.height};
+    }
     if(!simple){delete base.textMeta;base.textIssue='UNSUPPORTED_STYLE'}
   }
-  if(simple && 'children' in node && node.opacity===1 && (!paints||Array.isArray(paints)) &&
+  if(section || simple && 'children' in node && (section||node.opacity===1) && (!paints||Array.isArray(paints)) &&
      !node.children.some(n=>n.visible&&n.isMask) && !(node.strokes && node.strokes.length) &&
      !node.cornerRadius && !node.itemReverseZIndex &&
      (!node.clipsContent||node.children.every(n=>{
@@ -151,25 +216,37 @@ async function collect(node, warnings, budget) {
         base.children.push({fid:node.id+'#fill',name:'Background',kind:'fill',children:[],x:b.x,y:b.y,w:b.width,h:b.height,
           rgba:[c.r,c.g,c.b,paints[0].opacity===undefined?1:paints[0].opacity]});
       }
-      for(const child of node.children) if(child.visible) base.children.push(await collect(child,warnings,budget));
+      for(const child of node.children) if(child.visible||budget.hidden.has(child.id)||pair&&/^(normal|checkmark|dot|redDot|红点|提示点|badge|hintDot)$/i.test(child.name)){
+        const next=await collect(child,warnings,budget);
+        if(!child.visible){next.active=false;if(pair)next.tabAlternate=true}
+        base.children.push(next);
+      }
+      if(section)base.sourceKind='SECTION';
       return base;
     }
   }
   if('children' in node||node.type==='TEXT') warnings.push(node.name+' 已合并为 PNG');
   const image=Object.assign(base,{kind:'image'});
   budget.jobs.push(async()=>{
-    const bytes=await node.exportAsync({format:'PNG',constraint:{type:'SCALE',value:1}});
+    const alt=node.parent&&node.parent.visible===false&&/^(normal|checkMark)$/i.test(node.parent.name);
+    const img=alt&&Array.isArray(paints)&&paints.length===1&&paints[0].type==='IMAGE'&&paints[0].imageHash;
+    const bytes=img?await figma.getImageByHash(img).getBytesAsync():await node.exportAsync({format:'PNG',constraint:{type:'SCALE',value:1}});
     image.png=figma.base64Encode(bytes);
   });
   const r=node.absoluteRenderBounds||b;
   return Object.assign(base,{kind:'image',x:r.x,y:r.y,w:r.width,h:r.height});
 }
+let displayId;function describe(){
+ const sel=figma.currentPage.selection,n=sel[0]
+ figma.ui.postMessage({displayId,selection:sel.length===1?n.name+' · '+n.type+' · '+(n.children||[]).filter(c=>c.visible&&c.type==='FRAME').length+' 个可见子画框':'请选择一个分区、组或画框'})
+}
 if(typeof figma.on==='function')figma.on('selectionchange',()=>{
-  activeRequest=null;figma.ui.postMessage({changed:true,count:figma.currentPage.selection.length});
+  describe();activeRequest=null;figma.ui.postMessage({changed:true,count:figma.currentPage.selection.length});
 });
 let activeRequest;
 figma.ui.onmessage=async request=>{
   const mode=request && request.mode || request;
+  if(mode==="describe"){displayId=request.displayId;describe();return}
   const requestId=request && request.requestId;
   activeRequest=requestId;
   const send=data=>{if(activeRequest===requestId)figma.ui.postMessage({requestId,data})};
@@ -178,7 +255,8 @@ figma.ui.onmessage=async request=>{
     const selection=figma.currentPage.selection;
     if(selection.length!==1)throw Error('请先选中一个画框或图层');
     const warnings=[];
-    const budget={remaining:10000,jobs:[],captureText:request && request.captureText===true};
+    const states=(selection[0].children||[]).filter(n=>n.visible&&n.children&&n.children.some(t=>/任务列表$/.test(t.name))).length>1;
+    const budget={hidden:new Set(),states,remaining:10000,jobs:[],captureText:request && request.captureText===true};
     const root=await collect(selection[0],warnings,budget);
     root.designSource='plugin:'+(figma.root?figma.root.name:'')+':'+selection[0].id;
     let cursor=0,done=0;

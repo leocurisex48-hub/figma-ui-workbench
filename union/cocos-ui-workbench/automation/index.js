@@ -7,7 +7,7 @@ const interaction=require('./interaction')
 const {validate}=require('../core')
 const {writeNew}=require('../importer')
 const crypto=require('crypto')
-const version='2.4.0-dev.6'
+const version='2.4.0-dev.13'
 const hash=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex')
 const walk=n=>[n,...n.children.flatMap(walk)]
 function fill(rgba){
@@ -27,7 +27,7 @@ function create({project,snapshot}){
    const saved=require('./local')(project),config={...saved,...q.config}
    for(const key of ['aliases','names'])if(saved[key])config[key]={...saved[key],...q.config?.[key]}
    const folder=q.folder||'assets',images=q.images||''
-   const write=mode=>writeNew(project,folder,q.name,{...structuredClone(raw),bridgeRevision:0},0,fill,mode,q.token,images,q.before)
+   const write=mode=>writeNew(project,folder,q.name,{...structuredClone(raw),bridgeRevision:0},0,fill,mode,q.token,images,q.before,null,mode==="new"&&folder==="assets"&&!images)
    if(q.incremental||config.incremental||['changes','apply'].includes(q.op)){
     const checked=guard(q.before,raw)
     if(!checked.ok){
@@ -42,7 +42,7 @@ function create({project,snapshot}){
     return {ok:true,version,...write(q.op==='changes'?'preview':'apply')}
    }
    validate(raw)
-   if(q.personal){const result=require("./system")(project,q,raw,config,fill);if(result)return result}
+   if(q.personal){const result=require("./signin")(project,q,raw,config,fill)||require("./tasks")(project,q,raw,config,fill)||require('./scopes')(project,q,raw,config,fill)||require("./system")(project,q,raw,config,fill);if(result)return result}
    const normalized=normalize(raw),snapshot=normalized.snapshot
    const rules=interaction.plan({snapshot,config,keepSubtrees:[...new Set([...(q.keepSubtrees||[]),...normalized.keepSubtrees])]})
    const warnings=[...normalized.warnings,...rules.warnings]
@@ -58,8 +58,18 @@ function create({project,snapshot}){
      const token=hash([raw,config,q.name,version,jobs.map(j=>j.k)])
      if(q.op==='preview')return {ok:true,token,personal:true,warnings,components:jobs.map(j=>j.k)}
      if(q.token!==token||!q.key||folder!=='assets'||images)throw Error('STALE')
-     return {ok:true,version,...writeNew(project,folder,q.name,{...structuredClone(raw),bridgeRevision:0},0,fill,'new',null,'',null,(root,files,name)=>style.apply(root,files,name,style.inspect(root)))}
+     return {ok:true,version,...writeNew(project,folder,q.name,{...structuredClone(raw),bridgeRevision:0},0,fill,'new',null,'',null,(root,files,name)=>style.apply(root,files,name,style.inspect(root)),true)}
     }
+   }
+   if(q.personal&&q.quick&&raw.root.children.every(c=>!c.children.length)&&!q.aiCreate&&!rules.keepSubtrees.length&&warnings.every(w=>w.code==="LOW_EVIDENCE"||w.code==="NO_SOURCE")&&
+    !config.mode&&!config.roles&&!config.rename&&!config.manualMerge&&!config.tabs&&(!config.template||config.template==='auto')&&
+    !/系统$|System$/i.test(raw.root.name)&&!raw.root.designSource?.startsWith('psd:')&&raw.root.fid&&
+    walk(raw.root).every(n=>n.fid&&!n.skip&&!n.binding&&!n.components&&!n.script&&!n.projectFrame&&!n.mask&&!n.events&&!n.button&&!n.layout&&!n.locked&&!n.bindings&&!n.handBinding&&!n.animation&&!n.protected&&!n.keep&&!n.manual&&!n.projectPath&&!n.clickEvents&&n.active!==false&&['group','text','image','fill'].includes(n.kind))&&
+    !config.names&&!config.keepSubtrees){
+     const token=hash([raw,config,q.name,version])
+     if(q.op==='preview')return {ok:true,token,personal:true,warnings:[],components:['Native']}
+     if(q.token!==token||!q.key||folder!=='assets'||images)throw Error('STALE')
+     return {ok:true,version,...write('new')}
    }
    const native=rules.config.nativeOnly||config.mode==='native'||edited||!raw.root.fid||raw.root.designSource?.startsWith('psd:')
    if(!native){

@@ -1,10 +1,11 @@
 cc.Class({
  extends:cc.Component,
- properties:{light:cc.Node,popup:cc.Node,splash:cc.Node,summary:cc.Label,bouquet:cc.Sprite,defaultFrame:cc.SpriteFrame,controls:[cc.Button],actions:[cc.String]},
+ properties:{light:cc.Node,popup:cc.Node,splash:cc.Node,summary:cc.Label,bouquet:cc.Sprite,controls:[cc.Button],actions:[cc.String]},
  setLight(visible){this.light.active=!!visible},
  setReward(name,count,frame){
   this.summary.string=name+' × '+count
-  this.bouquet.spriteFrame=frame||this.defaultFrame
+  if(!this.baseImage)this.baseImage=this.bouquet.spriteFrame
+  this.bouquet.spriteFrame=frame||this.baseImage
   this.summary.overflow=cc.Label.Overflow.SHRINK
   this.summary.enableWrapText=false
  },

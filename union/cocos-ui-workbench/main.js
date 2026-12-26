@@ -48,8 +48,12 @@ module.exports={
       try{
         const v=await require('./runner')(project(),q)
         if(v.ok&&q.op==='generate'){
-          lastUrl=v.url
-          v.warning=await refresh(v.url,v.url.slice(0,v.url.lastIndexOf('/')))
+          lastUrl=null
+          if(v.url.includes('/prefab/dialog/')){ v.organized=true;
+            try{v.verified=await require('./refresh')(Editor.assetdb,project(),v.url);v.warning=''}
+            catch(e){v.warning='已写入，等待资源库确认，勿重复生成 · '+e.message}
+          }else v.warning=await refresh(v.url,v.url.slice(0,v.url.lastIndexOf('/')))
+          if(!v.warning)lastUrl=v.url
         }
         return v
       }finally{running=false}
@@ -129,6 +133,7 @@ module.exports={
         if(!['locate','open','canvas','selected','clear'].includes(mode))throw Error('预览方式无效');
         if(mode!=='clear'&&(!lastUrl||lastUrl!==url))throw Error('请先生成预制体');
         const uuid=mode==='clear'?null:Editor.assetdb.urlToUuid(url);
+        if(mode!=='clear'&&url.includes('/prefab/dialog/')&&JSON.parse(require('fs').readFileSync(require('path').join(project(),url.slice(5)+'.meta'))).uuid!==uuid)throw Error('入口 UUID 不一致，已阻止定位')
         if(mode!=='clear'&&!uuid)throw Error('资源尚未导入，请稍后再试');
         if(mode==='open'){
           Editor.Ipc.sendToAll('scene:enter-prefab-edit-mode',uuid);

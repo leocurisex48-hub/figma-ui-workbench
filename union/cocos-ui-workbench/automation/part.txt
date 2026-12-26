@@ -1,0 +1,77 @@
+cc.Class({
+ extends:cc.Component,
+ editor:{executeInEditMode:true},
+ properties:{track:cc.Node,fill:cc.Node,title:cc.Node,progress:cc.Node,reward:cc.Node,role:'',parts:[cc.Node],actions:[cc.Node],pieces:[cc.Prefab],mounts:[cc.Node],initial:{default:"",visible:false}},
+ assemble(){
+  if(this.views)return
+  this.views=[this]
+  this.pieces.forEach((piece,i)=>{
+   const n=cc.instantiate(this.pieces[i]),view=n.getComponents(cc.Component).find(c=>c.assemble)
+   if(CC_EDITOR)n._objFlags|=cc.Object.Flags.DontSave
+   if(!this.managed)view.setData(JSON.parse(this.initial)[i],[])
+   this.mounts[i].addChild(n);this.views.push(view)
+  })
+ },
+ setProgress(value){
+  if(!this.track||!this.fill)return
+  const match=/^\s*(\d+(?:,\d{3})*)\s*\/\s*(\d+(?:,\d{3})*)\s*$/.exec(value)
+  if(!match)return
+  const a=Number(match[1].replace(/,/g,'')),b=Number(match[2].replace(/,/g,''))
+  if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||b<=0)return
+  this.fill.active=a>0
+  const visual=this.fill.children.find(n=>n.active)||this.fill.children.find(n=>n.name.split(':').pop().split('|').includes('progress_'+this.style))
+  if(!visual&&this.fill.childrenCount){this.fill.active=false;return}
+  if(visual){visual.active=true;visual.x=0;visual.width=Math.round(this.track.width*Math.min(1,a/b))}
+  this.fill.width=Math.round(this.track.width*Math.min(1,a/b))
+  this.fill.x=this.track.x-this.track.anchorX*this.track.width+this.fill.anchorX*this.fill.width
+ },
+ setData(m,links){
+  this.node.name=m.caption
+  if(this.role==='Row'){
+   this.style=m.style
+   if(this.fill){
+    if(!this.fillRestore)this.fillRestore=[this.fill,...this.fill.children].map(n=>({n,x:n.x,width:n.width,active:n.active}))
+    this.fillRestore.forEach(({n,x,width,active})=>{n.x=x;n.width=width;n.active=active})
+   }
+   const button=this.actions[0]
+   if(this.normalOpacity==null)this.normalOpacity=button.opacity
+   button.opacity=this.normalOpacity
+   button.getComponentsInChildren(cc.Label).forEach(l=>{if(l.baseCaption!==undefined)l.string=l.baseCaption})
+   button.getComponent(cc.Button).interactable=!m.style.startsWith('done_')
+   for(const n of this.parts){
+    const states=n.children.filter(x=>x.name.startsWith('state:'))
+    if(states.length){
+     states.forEach(x=>x.active=x.name.slice(6).split('|').includes(m.style))
+     n.active=states.some(x=>x.active)
+    }
+   }
+   const label=n=>n.getComponent(cc.Label)||n.children.find(x=>x.active).getComponent(cc.Label)
+   ;[this.title,this.progress,this.reward].forEach((n,i)=>label(n).string=m.texts[i])
+   m.places.forEach(([j,i])=>{const n=this.parts[i];links[j]=[this.title,this.progress,this.reward].includes(n)?label(n).node:n})
+   return
+  }
+  m.places.forEach(([j,i])=>links[j]=this.parts[i])
+  m.parts.forEach(([i,v])=>{
+   const n=this.parts[i];if(!v||v.active!=null)n.active=!!v&&v.active
+   if(!v)return
+   if(v.x!=null)n.x=v.x
+   if(v.y!=null)n.y=v.y
+   if(v.w!=null)n.width=v.w
+   if(v.h!=null)n.height=v.h
+   const color=c=>cc.color(c.r,c.g,c.b,c.a)
+   if(v.color)n.color=color(v.color);if(v.opacity!=null)n.opacity=v.opacity
+   if(v.text!=null||v.size!=null||v.outline){
+    const l=n.getComponent(cc.Label);if(v.size!=null)l.fontSize=v.size;if(v.text!=null)l.string=v.text
+    const o=n.getComponent(cc.LabelOutline)
+    if(o&&("outline" in v||v.text!=null)){o.enabled=!!v.outline;if(o.enabled){o.color=color(v.outline[0]);o.width=v.outline[1]}}
+   }
+   const b=n.getComponent(cc.Button);if(b&&v.button!=null)b.interactable=v.button||!!n.getComponent(cc.Toggle)
+  })
+ },
+ onLoad(){this.assemble()},
+ onEnable(){if(CC_EDITOR)return;this.actions.forEach((n,i)=>n.on('click',()=>{
+  if(this.role==='Tabs')this.actions.forEach((t,j)=>t.children.forEach(x=>x.active=(x.name.toLowerCase()==='checkmark')===(i===j)))
+  this.node.emit('task-part',{role:this.role,index:i,target:n})
+ },this))},
+ onDisable(){if(CC_EDITOR)return;this.actions.forEach(n=>n.targetOff(this))}
+})

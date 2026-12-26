@@ -35,7 +35,9 @@ module.exports=async function(project,q){
     s.timer.unref()
     s.child.unref()
     if(s.child.channel&&s.child.channel.unref)s.child.channel.unref()
-    resolve(value)
+    if(value.ok&&q.op==='generate'&&value.url&&value.url.includes('/prefab/dialog/')&&typeof Editor!=='undefined'&&Editor.assetdb){
+     require('./refresh')(Editor.assetdb,project,value.url).then(n=>resolve({...value,verified:n}),e=>resolve({...value,warning:e.message}))
+    }else resolve(value)
    }else{
     stop()
     reject(Error('进程中断，请先核对目录，不要重复生成'))

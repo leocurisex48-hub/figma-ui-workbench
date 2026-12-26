@@ -12,7 +12,11 @@ Editor.Panel.extend({
     this.port.onmessage=({data})=>{
       const {id,action,args}=data;
       if(!['draft','localRules','p09','init','pickImage','getImage','mapping','choose','write','preview'].includes(action))return;
-      Editor.Ipc.sendToMain('cocos-ui-workbench:'+action,args,(err,result)=>{
+      Editor.Ipc.sendToMain('cocos-ui-workbench:'+action,args,async(err,result)=>{
+        if(!err&&action==='p09'&&args.op==='generate'&&result&&result.ok&&!result.organized&&result.url&&result.url.includes('/prefab/dialog/')){
+          try{result.verified=await require('./refresh')(Editor.assetdb,Editor.Project&&Editor.Project.path||Editor.projectPath,result.url);result.warning=''}
+          catch(e){result.warning='已写入，请先核对资源库，不要重复生成 · '+e.message}
+        }
         this.port.postMessage({id,result:err?{error:String(err)}:result});
       },120000);
     };

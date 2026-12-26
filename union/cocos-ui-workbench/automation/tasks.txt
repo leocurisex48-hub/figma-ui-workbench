@@ -1,0 +1,119 @@
+cc.Class({
+ extends:cc.Component,
+ editor:{executeInEditMode:true},
+ properties:{pieces:[cc.Prefab],mounts:[cc.Node],bindings:{default:"",visible:false},states:[cc.String]},
+ onLoad(){
+  this.links=[]
+  const n=cc.instantiate(this.pieces[0])
+  if(CC_EDITOR)n._objFlags|=cc.Object.Flags.DontSave
+  this.page=n.getComponents(cc.Component).find(c=>c.assemble)
+  this.page.managed=true;this.page.assemble();this.mounts[0].addChild(n)
+  const base=JSON.parse(this.bindings)
+  this.data=this.states.map(line=>{
+   const s=JSON.parse(line)
+   const models=base.models.map((places,i)=>{
+    if(!i)return {places,caption:s.title,parts:s.note}
+    if(i===1)return {places,caption:'tabs',parts:places.filter(([k])=>base.dots.includes(k)).map(([,index])=>[index,{active:s.dots}])}
+    const row=s.rows[i-2]
+    return {places,caption:row.title,style:row.style,texts:[row.title,row.progress,row.reward]}
+   })
+   return {...base,id:s.id,models,rows:s.rows.map((r,i)=>({...base.rows[i],action:r.action,id:r.id}))}
+  });this.pending=new Map();this.serial=0
+  this.showState(0)
+ },
+ onEnable(){if(CC_EDITOR)return;
+  const bind=(n,k,f)=>n.on(k,f,this)
+  const s=this.data[0];{
+   bind(this.links[s.close],'click',()=>{this.node.active=false;this.node.emit('task-close',this.data[this.index].id)})
+   s.tabs.forEach(([t],j)=>bind(this.links[t],'click',()=>this.selectTab(j)))
+   s.rows.forEach((base,j)=>{
+    bind(this.links[base.button],'click',()=>{
+     const i=this.index,s=this.data[i],r=s.rows[j]
+     if(r.done||r.action==='done')return
+     if(this.index!==i||this.pending.has(r.id))return
+     if(r.action==='claim'){const request=++this.serial
+      this.pending.set(r.id,request)
+      this.links[r.button].getComponent(cc.Button).interactable=false
+      this.scheduleOnce(()=>this.result({state:s.id,id:r.id,request,failed:true}),this.node.hasEventListener('task-claim')?15:0.5)}
+     this.node.emit('task-'+r.action,{state:s.id,id:r.id,request:this.pending.get(r.id)})
+    })
+   })
+  }
+  bind(this.node,'task-state',this.showState)
+  bind(this.node,'task-result',this.result)
+  bind(this.node,'task-refresh',this.refreshRow)
+  bind(this.node,'task-content',this.content)
+  bind(this.node,'touchend',e=>{const d=e.getLocation().x-e.getStartLocation().x;if(Math.abs(d)>75)this.showState(this.index+(d<0?1:-1))})
+  cc.systemEvent.on(cc.SystemEvent.EventType.KEY_DOWN,this.key,this)
+ },
+ key(e){if(e.keyCode===cc.macro.KEY.left||e.keyCode===cc.macro.KEY.right)this.showState(this.index+(e.keyCode===cc.macro.KEY.left?-1:1))},
+ showState(i){
+  if(!Number.isInteger(i)||!this.data[i])return
+  this.index=i;this.data[i].models.forEach((m,j)=>this.page.views[j].setData(m,this.links))
+  const s=this.data[i]
+  s.rows.forEach(r=>{
+   this.refreshRow({state:s.id,id:r.id,...r.patch,done:r.done})
+   if(this.pending.has(r.id))this.links[r.button].getComponent(cc.Button).interactable=false
+  })
+  this.selectTab(this.data[i].selected,true)
+  if(!CC_EDITOR)this.node.emit('task-changed',{index:i,id:this.data[i].id})
+ },
+ selectTab(j,silent){
+  const s=this.data[this.index];this.tab=j
+  this.releaseContent()
+  s.tabs.forEach(([t,a,b],k)=>{
+   const toggle=this.links[t].getComponent(cc.Toggle)
+   if(k===j&&!toggle.isChecked)toggle.isChecked=true
+   this.links[a].active=k!==j;this.links[b].active=k===j
+  })
+  s.notes.forEach(k=>this.links[k].active=j===s.selected)
+  this.links[s.list].active=j===s.selected
+  if(!silent)this.node.emit('task-tab',{state:s.id,key:s.keys[j]})
+ },
+ releaseContent(){
+  const n=this.external,back=this.back
+  this.external=null;this.back=null
+  if(!n||!cc.isValid(n)||n.parent!==this.page.node)return
+  n.removeFromParent(false)
+  if(back.parent&&cc.isValid(back.parent))back.parent.insertChild(n,Math.min(back.order,back.parent.childrenCount))
+  n.active=back.active
+  this.node.emit('task-return',n)
+ },
+ content(v){
+  const s=this.data[this.index]
+  if(!v||v.state!==s.id||v.key!==s.keys[this.tab]||this.tab===s.selected||!(v.node instanceof cc.Node))return
+  this.releaseContent()
+  for(let p=this.node;p;p=p.parent)if(p===v.node)return
+  if(!cc.isValid(v.node)||v.node.isChildOf(this.node))return
+  this.back={parent:v.node.parent,order:v.node.parent?v.node.getSiblingIndex():0,active:v.node.active}
+  this.external=v.node;v.node.parent=this.links[s.page];v.node.active=true
+ },
+ refreshRow(v){
+  if(!v)return
+  const s=this.data.find(x=>x.id===v.state)
+  const r=s&&s.rows.find(x=>x.id===v.id)
+  if(!r)return
+  r.patch=r.patch||{}
+  for(const k of ['title','progress','reward'])if(typeof v[k]==='string')r.patch[k]=v[k]
+  if(v.done===true&&r.action==='claim'){r.done=true;this.pending.delete(r.id)}
+  if(s!==this.data[this.index])return
+  if(typeof v.progress==='string')this.page.views[2+s.rows.indexOf(r)].setProgress(v.progress)
+  ;['title','progress','reward'].forEach((k,i)=>{if(typeof v[k]==='string')this.links[r.labels[i]].getComponent(cc.Label).string=v[k]})
+  if(v.done===true&&r.action==='claim'){
+   r.done=true;this.pending.delete(r.id)
+   const b=this.links[r.button]
+   b.getComponent(cc.Button).interactable=false
+   b.getComponentsInChildren(cc.Label).filter(l=>l.node.activeInHierarchy).forEach(l=>{if(l.baseCaption===undefined)l.baseCaption=l.string;l.string='已完成'})
+   b.opacity=150
+   s.dots.forEach(k=>this.links[k].active=s.rows.some(row=>row.action==='claim'&&!row.done))
+  }
+ },
+ result(v){
+  if(!v||!this.pending.has(v.id)||this.pending.get(v.id)!==v.request)return
+  const s=this.data.find(x=>x.id===v.state),r=s&&s.rows.find(x=>x.id===v.id)
+  if(!r||r.done)return
+  if(v.failed===true){this.pending.delete(r.id);if(s===this.data[this.index])this.links[r.button].getComponent(cc.Button).interactable=true}
+  else if(v.done===true)this.refreshRow(v)
+ },
+ onDisable(){if(CC_EDITOR)return;this.releaseContent();cc.systemEvent.off(cc.SystemEvent.EventType.KEY_DOWN,this.key,this);this.node.targetOff(this);this.links.forEach(n=>n.targetOff(this))}
+})

@@ -54,6 +54,21 @@ header,footer,nav{flex-shrink:0}
 #sourceSize{white-space:pre-line;font-size:12px;line-height:1.6;margin:5px 0}
 </style><dialog id="singleDialog"><form method="dialog" class="row"><b id="singleName"></b><button class="push">关闭</button></form><canvas id="singleCanvas"></canvas></dialog>
 <dialog id="coverageDialog"><form method="dialog" class="row"><b>遮挡检查</b><button class="push">关闭</button></form><p id="overlapInfo"></p><div id="overlaps"></div></dialog><div hidden id="nodeMenu"></div>
+<style>
+#compactBar{position:relative;height:60px;flex-wrap:nowrap;gap:8px;padding:0 16px;white-space:nowrap}
+#compactBar small,#compactBar [hidden],#toolbox[hidden],#toolbox [hidden]{display:none!important}
+#bridgeBtn{margin-left:auto;border:none;background:#f3f1ff}
+#compactBar button{padding:8px 11px;font-size:13px}
+#aidraft{color:#5431bc;border-color:#cfc3fa}
+#compactBar button:focus-visible,#toolbox button:focus-visible{outline:2px solid #6045d9;outline-offset:2px}
+#toolbox{position:absolute;top:54px;right:12px;z-index:10000;display:block;border:1px solid #dedee9;border-radius:14px;box-shadow:0 10px 40px #22234224;padding:10px 16px;max-height:calc(100vh - 72px);width:410px}
+#toolbox section{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:8px 0 8px 50px;position:relative}
+#toolbox section+section{border-top:1px solid #eeedf6}
+#toolbox strong{position:absolute;left:4px;top:15px;color:#71738a;font:600 12px sans-serif}
+#toolbox button{margin:0;border:none;padding:6px 8px}
+#toolbox button:hover{background:#f1efff}
+@media(max-width:1120px){#compactBar strong{display:none}#compactBar{gap:4px;padding:0 8px}#compactBar button{padding:8px 7px}}
+</style>
 <header><i>W</i><strong>Figma UI Workbench</strong><small> /　Creator 2.4.10</small><button class="push" id="guide">使用说明</button><button id="demo">示例</button><button id="fromLink">导入 Figma 链接</button><button id="openFile">打开设计包</button><button id="savePack">保存设计包</button><button class="primary" id="exportBtn">导出 Prefab ↓</button><input type="file" hidden id="file" accept=".json"></header>
 <div hidden id="requests" style="padding:9px;background:#fff1ba"></div><nav><button id="bridgeBtn" style="color:#5841bc">本地桥接</button><button id="practice">层级练习</button><button id="undo">↶ 撤销</button><button id="redo">↷ 重做</button><button id="group">新建分组</button><button id="lift">解除分组</button><button id="merge">合并切图</button><button id="optimize">智能优化</button><button id="restore" class="push">还原原稿</button></nav>
 <main><aside><h3>原始图层 <small id="rawCount"></small></h3><div id="raw"></div><hr><small>资源统计</small><p id="stats"></p><p class="muted">拖入 .fui.json 文件打开设计包。也可从 Figma 链接读取画框。</p></aside>
@@ -83,6 +98,21 @@ header,footer,nav{flex-shrink:0}
 <script>'use strict';
 const encoder=new TextEncoder();
 const uuid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),(v,i)=>([4,6,8,10].includes(i)?'-':'')+(i===6?v&15|64:i===8?v&63|128:v).toString(16).padStart(2,'0')).join('');
+function validOutput(v){
+  return /^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(v)&&safeName(v)===v
+}
+function suggestOutput(n,supplied=''){
+  const title=n.name.trim()
+  if(validOutput(supplied))return supplied
+  if(validOutput(title))return title
+  const tasks=n.children.filter(c=>c.children.some(t=>/任务列表$/.test(t.name))).length>1
+  if(n.children.length>1&&n.children.every(p=>p.children.some(c=>c.children.some(k=>k.name==='CheckInContent'))))return 'DailySignInPack'
+  if(tasks)return /成长任务/.test(title)?'GrowthTasksPack':'TaskStatesKit'
+  if(/(系统|System)$/i.test(title))return ({'节日礼包系统':'FestivalGiftSystem','礼包系统':'GiftSystem'})[title]||'System_'+Array.from(n.name).map(c=>c.codePointAt(0).toString(16)).join('').slice(0,32)
+  let hash=2166136261
+  for(const c of title+'|'+n.fid)hash=Math.imul(hash^c.codePointAt(0),16777619)
+  return (/任务/.test(title)?'TaskView_':'Design_')+(hash>>>0).toString(16).padStart(8,'0')
+}
 function safeName(s){
   const name=s.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().slice(0,64).replace(/[. ]+$/,'');
   return !name||/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)?'Design':name;
@@ -321,7 +351,11 @@ function demo(){
   return {version:1,root:card};
 }
 function show(msg){$('note').textContent=msg}
-async function load(data,isDemo=false,signal){
+let autoBase=null, bridgeTouched=false;
+for(const type of ['input','change','drop','pointerdown','keydown','click'])document.addEventListener(type,e=>{
+  if(e.isTrusted&&!e.target.closest?.('#bridgeDialog,#bridgeBtn,#requests'))bridgeTouched=true;
+},true)
+async function load(data,isDemo=false,signal,guard){
   data=unpackEditor(data);
   const seq=++serial, next=validate(data),list=[],images=new Map();
   function walk(n,parent,depth){
@@ -363,11 +397,15 @@ async function load(data,isDemo=false,signal){
     try{await reference.decode()}catch(e){reference=null}
   }
   if(seq!==serial||signal?.aborted)return;
+  if(guard&&!guard())throw Error('检测到操作，保留当前编辑');
   originalPSD=reference;pixelMode=false;
   $('mixPSD').disabled=$('comparePSD').disabled=!reference;
   $('mixPSD').value=0;$('mixValue').textContent='工作台';canvas.style.pointerEvents='auto';
-  root=next;layers=list;zoom=1;startEditor(data,images);
-  $('output').value=safeName(typeof data.output==='string'?data.output:root.name);$('title').textContent=isDemo?'示例 · 海岛签到礼':root.name;
+  root=next;autoBase=isDemo?root:null;layers=list;zoom=1;startEditor(data,images);
+  const supplied=typeof data.output==='string'?data.output.trim():''
+  const native=!root.fid||root.designSource?.startsWith('psd:')
+  $('output').value=native?safeName(supplied||root.name):suggestOutput(root,supplied)
+  $('title').textContent=isDemo?'示例 · 海岛签到礼':root.name;
   $('size').textContent=Math.round(root.w)+' × '+Math.round(root.h);
   $('warn').textContent=Array.isArray(data.warnings)?data.warnings.join('\n'):'';
   select(layers[0]);show(isDemo?'已载入内置示例，可直接试导出':'设计包已载入');
@@ -406,7 +444,7 @@ function refresh(){
   for(const id of ['active','btn','nodeName','font','copy','omit'])$(id).disabled=selected.locked||(id==='omit'&&selected.n===root);
   inspectGeometry();
   inspectComponents();showSize();
-  updateTools(count);
+  updateTools(count);window.syncBar?.();
   $('count').textContent=' · '+count;$('stats').textContent=unique.size+' 张图片　'+(sprites-unique.size)+' 次复用'+metrics();draw();
 }
 function draw(){
@@ -1148,6 +1186,27 @@ linkDialog.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preve
     return res.status===204?null:await res.json();
     }finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel)}
   }
+  let lastSnapshot='', pending=0;
+  function clean(){
+    return root&&root===autoBase&&!bridgeTouched&&!undoStack.length&&!redoStack.length&&!document.querySelector('dialog[open]')
+  }
+  function pendingNotice(id){
+    if(pending!==id){pending=id;show('收到新选区，当前工作已保留。点「新选区」确认导入')}
+  }
+  async function follow(current,session){
+    if(!clean()){pendingNotice(current.revision);return}
+    const start=serial, data=await request('selection')
+    if(session!==controller||data.bridgeRevision!==current.revision)return
+    if(start!==serial||!clean()){pendingNotice(current.revision);return}
+    const snapshot=JSON.stringify({...data,bridgeRevision:0})
+    if(snapshot!==lastSnapshot){
+      await load(data,false,session.signal,clean)
+      if(start+1!==serial||session!==controller)return
+      autoBase=root;lastSnapshot=snapshot
+    }
+    revision=data.bridgeRevision;pending=0;entry.textContent='● 已连接'
+    show('自动接收第 '+revision+' 次 · '+layers.length+' 层 · '+$('output').value+' · 面板 13')
+  }
   async function poll(){
     const session=controller;
     try{
@@ -1158,8 +1217,11 @@ linkDialog.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preve
       receive.disabled=!current;clear.disabled=!current&&!optimized;
       $('sendCreator').disabled=!root;
       state.textContent=current?current.name+' · '+current.nodes+' 层 · 第 '+current.revision+' 次更新':'已连接，等待插件发送选区';
+      if(window.p09rpc&&current&&current.revision!==revision&&pending!==current.revision&&root){
+        try{await follow(current,session)}catch(e){if(session===controller){pendingNotice(current.revision);show('自动接收未完成 · '+e.message+' · 请检查新选区')}}
+      }
       if(controller===session)await approvals();
-      if(controller===session&&!session.signal.aborted)timer=setTimeout(poll,2500);
+      if(controller===session&&!session.signal.aborted)timer=setTimeout(poll,900);
     }catch(e){
       if(session.signal.aborted)return;
       stop();state.textContent=e instanceof TypeError?'无法连接。请检查桥接服务，并允许浏览器访问本地网络。':e.message;
@@ -1187,15 +1249,18 @@ linkDialog.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preve
       out.textContent='已发送 '+result.name+' · '+result.nodes+' 层。请在 Creator 选择优化稿并刷新。';
     }catch(e){out.textContent=e.message}
   };
-  receive.onclick=()=>receiveBridge('selection');
+  receive.onclick=()=>{if((!autoBase||bridgeTouched||undoStack.length||redoStack.length)&&!confirm('导入会替换当前工作台内容，确认已保存？'))return;receiveBridge('selection')};
   window.receiveBridge=async source=>{
     const session=controller;
     receive.disabled=true;
     try{
       const data=await request(source);
+      const before=serial,snapshot=JSON.stringify({...data,bridgeRevision:0})
       await load(data,false,session.signal);
+      if(before+1!==serial)return
+      if(source==='selection'){autoBase=root;lastSnapshot=snapshot;bridgeTouched=false;pending=0}
       if(session.signal.aborted)return;
-      if(source==='selection')revision=data.bridgeRevision;modal.close();show('已导入桥接选区 · '+layers.length+' 层');
+      if(source==='selection')revision=data.bridgeRevision;modal.close();show('已导入桥接选区 · '+layers.length+' 层'+(root.children.filter(n=>n.children.some(t=>/任务列表$/.test(t.name))).length>1?' · 任务系统，左右键切档 · 文字样式近似':''));
     }catch(e){if(!session.signal.aborted)state.textContent=e.message}
   };
 
@@ -1384,9 +1449,11 @@ window.addEventListener('message',function setup(e){
    if(ai&&(!root||window.nativeOnly()||!/(系统|System)$/i.test(root.name.trim())))return review('AI 新建仅支持未编辑的系统父框。按住 Shift 点击 AI 只取草稿，不写工程。')
    if(!root)return $('kitDialog').showModal()
    if(window.nativeOnly())return exportButton.click()
-   let name=safeName($('output').value)
-   if(/(系统|System)$/i.test(root.name.trim())&&!/^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(name))name='System_'+Array.from(root.name).map(c=>c.codePointAt(0).toString(16)).join('').slice(0,32)
-   if(!/^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(name))return review('请先把顶部输出名改为英文字母开头的 2–41 位字母、数字或下划线；也可用生成 Prefab 保留原名。')
+   const raw=$('output').value.trim()
+   if(/[\\/:<>|?*"\x00-\x1f]|\.\./.test(raw))return review('文件名不能包含路径或特殊字符。请清空右侧导出设置中的 Prefab 文件名使用默认名。')
+   const name=validOutput(raw)?raw:suggestOutput(root)
+   if(!validOutput(name))return review('未能确定安全文件名，请检查导出设置中的 Prefab 文件名。')
+   $('output').value=name
    $('personal').disabled=$('aidraft').disabled=true
    try{
     const v=await rpc('p09',{op:'generate',...(ai?{aiCreate:true}:{}),personal:true,quick:true,name,key:name,config:JSON.parse($('p08config').value),keepSubtrees:$('p08keep').value.split(',').map(x=>x.trim()).filter(Boolean),snapshot:{version:1,root}})
@@ -1440,8 +1507,8 @@ window.addEventListener('message',function setup(e){
   }
   dialog.oninput=paths;
   window.finishTemplate=v=>{
-    latest=v.url;
-    $('generated').textContent=latest+' · '+v.images+' 张图片';
+    latest=v.warning?null:v.url;
+    $('generated').textContent='主入口 '+v.url+' · '+v.images+' 张图片';
     $('previewMessage').textContent=v.warning||'';
     if(dialog.open)dialog.close();preview.showModal()
   };
@@ -1495,7 +1562,7 @@ window.addEventListener('message',function setup(e){
         return;
       }
       latest=result.url;$('output').value=$('assetName').value.trim();
-      $('generated').textContent=latest+' · '+result.images+' 张图片';
+      $('generated').textContent='主入口 '+v.url+' · '+result.images+' 张图片';
       $('previewMessage').textContent=result.warning||'';
       if(dialog.open)dialog.close();preview.showModal();
     }catch(e){paths();$('result').textContent=e.message}
@@ -1504,6 +1571,7 @@ window.addEventListener('message',function setup(e){
   $('finish').onclick=()=>preview.close();
   $('previewLast').onclick=()=>preview.showModal();
   preview.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=async()=>{
+    if(!latest&&btn.dataset.mode!=="clear")return;
     btn.disabled=true;
     try{
       const r=await rpc('preview',{mode:btn.dataset.mode,url:latest});
@@ -1524,6 +1592,63 @@ window.addEventListener('message',function setup(e){
   $('bridgeDialog').querySelector('.muted').textContent='在 Figma 发送选区，核对短码后点导入。导入会替换当前编辑，请先保存设计包。';
   $('bridgeLoad').insertAdjacentHTML('afterend',' <button id="optimized">导入网页版优化稿</button>');
   $('optimized').onclick=()=>receiveBridge('optimized');
+  const bar=document.querySelector('header'),tools=document.querySelector('nav')
+  bar.id='compactBar'
+  const more=document.createElement('button')
+  more.id='moreTools';more.textContent='更多 ▾'
+  more.setAttribute('aria-controls','toolbox')
+  tools.id='toolbox';tools.hidden=true
+  tools.setAttribute('aria-label','更多工具')
+  bar.append($('bridgeBtn'),$('openFile'),$('personal'),$('aidraft'),more)
+  $('personal').classList.add('primary')
+  $('bridgeBtn').title='本地桥接 · 接收 Figma 选区'
+  bar.insertAdjacentElement('afterend',tools)
+  const sections={}
+  for(const [name,ids] of Object.entries({
+   '设计':['importPSD','fromLink','savePack','openMap'],
+   '编辑':['undo','redo','group','lift','merge','optimize','restore'],
+   '输出':['exportBtn','previewLast','zip'],
+   '帮助':['guide','demo','practice']
+  })){
+    const box=sections[name]=document.createElement('section')
+    const title=document.createElement('strong');title.textContent=name
+    box.append(title);tools.append(box)
+    ids.forEach(id=>box.append($(id)))
+  }
+  exportButton.textContent='生成 Prefab · 增量与模板…'
+  exportButton.title='生成 Prefab · 手调、增量确认、可选模板与合图、规则'
+  const only=document.createElement('button')
+  only.textContent='仅取 AI 草稿';only.onclick=()=>$('aidraft').onclick({shiftKey:true})
+  sections['输出'].append(only)
+  const toggle=open=>{
+    tools.hidden=!open;more.setAttribute('aria-expanded',String(open))
+    if(open)tools.querySelector('button:not(:disabled)').focus()
+  }
+  toggle(false)
+  more.onclick=()=>toggle(tools.hidden)
+  document.addEventListener('click',e=>{
+    if(!tools.hidden&&e.target!==more){toggle(false);if(tools.contains(e.target))more.focus()}
+  },true)
+  document.addEventListener('focusin',e=>{
+    if(!tools.hidden&&!tools.contains(e.target)&&e.target!==more)toggle(false)
+  })
+  document.addEventListener('keydown',e=>{
+    if(!tools.hidden&&e.key==='Escape'){toggle(false);more.focus();e.preventDefault();e.stopPropagation()}
+    if(e.target.closest('#compactBar button,#toolbox button')&&['Enter','Delete','Backspace'].includes(e.key))e.stopPropagation()
+  },true)
+  window.syncBar=()=>{
+    const native=!root||window.nativeOnly()
+    $('aidraft').hidden=native||!/(系统|System)$/i.test(root.name.trim())
+    $('personal').textContent=native?'生成 Prefab…':'一键新建'
+    $('personal').title=native?'保留当前编辑，打开原生导出与增量设置':'按内置规则新建，不覆盖已有目录'
+    exportButton.hidden=native
+    for(const id of ['undo','redo','merge']){
+      const el=$(id)
+      if(!el.disabled&&el.parentNode!==bar)bar.insertBefore(el,$('openFile'))
+      if(el.disabled&&el.parentNode===bar)sections['编辑'].append(el)
+    }
+  }
+  window.syncBar()
   rpc('init').then(({pair,folder,images})=>{
     if(folder)$('prefabFolder').value=folder;
     if(images)$('imageFolder').value=images;

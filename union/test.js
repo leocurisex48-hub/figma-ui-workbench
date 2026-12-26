@@ -14,8 +14,7 @@ const snapshot=rgba=>({version:1,root:{fid:'psd:root',designSource:'psd:Icon',na
 const old=snapshot([255,0,0,255]),next=snapshot([0,0,255,255])
 const call=snapshot=>api.create({project,snapshot})
 const opts={name,config:{mode:'native'}}
-const c=call(old),v=c({...opts,op:'preview'})
-const r=c({...opts,key:name,op:'generate',token:v.token});assert(r.ok,r.error)
+writeNew(project,'assets',name,{...structuredClone(old),bridgeRevision:0},0,null,'new')
 const idx=sync.indexPath(project,target)
 const digest=()=>Object.fromEntries(fs.readdirSync(project,{recursive:true}).sort().map(f=>[f,fs.statSync(project+'/'+f).isFile()?hash(fs.readFileSync(project+'/'+f)):'directory']))
 fs.writeFileSync(target+'/hand-bound.asset','fixture')
@@ -51,7 +50,7 @@ for(const skip of [true,false]){
  assert.deepEqual(preview.mapping.map(e=>e.reason),skip?['serialize','skip','ancestorSkip']:Array(3).fill('serialize'))
  const out=run({...request,op:'generate',key:request.name,token:preview.token})
  assert(out.ok,out.error)
- const prefab=JSON.parse(fs.readFileSync(path.join(project,'assets',request.name,request.name+'.prefab')))
+ const prefab=JSON.parse(fs.readFileSync(path.join(project,'assets',request.name,'prefab','dialog',request.name+'.prefab')))
  assert.equal(prefab.filter(x=>x.__type__==='cc.Node').length,preview.nodes.length)
 }
 fs.rmSync(project,{recursive:true,force:true})

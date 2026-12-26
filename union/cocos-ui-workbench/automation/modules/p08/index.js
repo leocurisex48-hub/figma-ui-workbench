@@ -52,7 +52,7 @@ function create({project,snapshot}){
    assert(typeof q.key==='string'&&q.key.length>0,'KEY')
    const digest=sha([q.name,token])
    const prev=jobs.get(q.key)
-   if(prev){assert(prev.digest===digest,'CONFLICT');return structuredClone(prev.response)}
+   if(prev)throw Error('EXISTS')
    assert(/^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(q.name),'NAME')
    const files=view.legacy?require('../../src/creator/figma-ui-workbench/core').pack(root,q.name):serialize(root,view,q.name)
    const url=commit(project,q.name,files)

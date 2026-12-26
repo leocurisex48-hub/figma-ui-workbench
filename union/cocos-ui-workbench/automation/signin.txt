@@ -1,0 +1,30 @@
+cc.Class({
+ extends:cc.Component,
+ editor:{executeInEditMode:true},
+ properties:{role:'',pieces:[cc.Prefab],mounts:[cc.Node],labels:[cc.Label]},
+ onLoad(){
+  this.views=[];this.plan=this.mounts
+  if(this.role==='Controller')this.showState(0)
+  else this.plan.forEach((_,i)=>this.mount(i))
+ },
+ mount(i){
+  if(this.views[i])return this.views[i]
+  const s=this.plan[i],n=cc.instantiate(this.pieces[i])
+  if(CC_EDITOR)n._objFlags|=cc.Object.Flags.DontSave
+  n.name=s.name
+  this.views[i]=n;this.mounts[i].addChild(n)
+  return n
+ },
+ setData(v){
+  if(!v)return
+  this.labels.forEach((l,i)=>{if(typeof (v.text||[])[i]==='string')l.string=v.text[i]})
+ },
+ showState(i){
+  if(this.role!=='Controller'||!Number.isInteger(i)||!this.plan[i])return
+  this.index=i;this.mount(i);this.views.forEach((v,k)=>v.active=k===i)
+  if(!CC_EDITOR)this.node.emit('signin-changed',{index:i,name:this.plan[i].name})
+ },
+ key(e){if(e.keyCode===cc.macro.KEY.left||e.keyCode===cc.macro.KEY.right)this.showState(this.index+(e.keyCode===cc.macro.KEY.left?-1:1))},
+ onEnable(){if(CC_EDITOR)return;if(this.role==='Controller'){this.node.on('signin-state',this.showState,this);cc.systemEvent.on(cc.SystemEvent.EventType.KEY_DOWN,this.key,this)}},
+ onDisable(){if(CC_EDITOR)return;this.node.targetOff(this);cc.systemEvent.off(cc.SystemEvent.EventType.KEY_DOWN,this.key,this)}
+})
