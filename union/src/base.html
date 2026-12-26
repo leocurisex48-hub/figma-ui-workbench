@@ -55,7 +55,7 @@ header,footer,nav{flex-shrink:0}
 </style><dialog id="singleDialog"><form method="dialog" class="row"><b id="singleName"></b><button class="push">关闭</button></form><canvas id="singleCanvas"></canvas></dialog>
 <dialog id="coverageDialog"><form method="dialog" class="row"><b>遮挡检查</b><button class="push">关闭</button></form><p id="overlapInfo"></p><div id="overlaps"></div></dialog><div hidden id="nodeMenu"></div>
 <header><i>W</i><strong>Figma UI Workbench</strong><small> /　Creator 2.4.10</small><button class="push" id="guide">使用说明</button><button id="demo">示例</button><button id="fromLink">导入 Figma 链接</button><button id="openFile">打开设计包</button><button id="savePack">保存设计包</button><button class="primary" id="exportBtn">导出 Prefab ↓</button><input type="file" hidden id="file" accept=".json"></header>
-<div hidden id="requests" style="padding:9px;background:#fff1ba"></div><nav><button id="bridgeBtn" style="color:#5841bc">本地桥接</button><button id="practice">层级练习</button><button id="undo">↶ 撤销</button><button id="redo">↷ 重做</button><button id="group">新建分组</button><button id="lift">解除分组</button><button id="merge">合并切图</button><button id="optimize">智能优化</button><button id="restore" class="push">还原原稿</button><button id="p08open">自动生成 · 2.2</button></nav>
+<div hidden id="requests" style="padding:9px;background:#fff1ba"></div><nav><button id="bridgeBtn" style="color:#5841bc">本地桥接</button><button id="practice">层级练习</button><button id="undo">↶ 撤销</button><button id="redo">↷ 重做</button><button id="group">新建分组</button><button id="lift">解除分组</button><button id="merge">合并切图</button><button id="optimize">智能优化</button><button id="restore" class="push">还原原稿</button></nav>
 <main><aside><h3>原始图层 <small id="rawCount"></small></h3><div id="raw"></div><hr><small>资源统计</small><p id="stats"></p><p class="muted">拖入 .fui.json 文件打开设计包。也可从 Figma 链接读取画框。</p></aside>
 <section><div class="row" id="bar"><b id="title"></b><small id="size" class="push"></small></div><div id="compareRow"><button id="comparePSD" disabled>原稿切换</button><input id="mixPSD" type="range" min="0" max="100" value="0" disabled><span id="mixValue">工作台</span></div><div id="stage"><div id="surface"><canvas id="view"></canvas></div></div><div class="row" id="zoom"><button id="minus">−</button><small id="ratio"></small><button id="plus">＋</button><button id="actualSize">100%</button><button id="fit">适应</button></div></section>
 <aside id="right"><h3>导出层级 <small id="count"></small></h3><div class="row"><input type="search" id="findNode" placeholder="搜索节点 · 右键更多操作"><button id="removeNode">删除</button></div><select id="newType" aria-label="新建子节点"><option value="">＋ 新建子节点</option><option>Node</option><option>Label</option><option>Sprite</option><option>Button</option></select><div id="tree"></div><div id="props"><div class="row"><b>图层属性</b><small id="badge" class="push"></small></div><label>节点名称</label><input id="nodeName"><div id="components"><b>组件管理</b><div class="row"><select id="renderer" aria-label="显示组件"><option value="node">Node</option><option value="sprite">Sprite</option><option value="text">Label</option></select><button id="pickImage">项目图片</button><button id="resetImage">还原</button></div>
@@ -1362,14 +1362,52 @@ window.addEventListener('message',function setup(e){
     else task.resolve(result);
   };
   setupProjectImages(rpc);
-  window.p09rpc=rpc;installMapping(rpc);
+  window.p09rpc=rpc;if(window.loadLocalRules)window.loadLocalRules();installMapping(rpc);
   const exportButton=$('exportBtn');
   exportButton.insertAdjacentHTML('beforebegin','<button id="zip">ZIP</button><button id="previewLast">预览</button>');
   $('zip').onclick=exportButton.onclick;
   exportButton.textContent='生成 Prefab';
+  exportButton.insertAdjacentHTML('beforebegin','<button id="personal" title="系统父框包含主界面内放列表卡片，另放详情即可一次生成。新建不覆盖。手动调整请用生成 Prefab">一键新建</button><button id="aidraft" title="仅未编辑的系统新建并写入 assets。按住 Shift 点击仅取草稿，不写工程">AI 新建并生成脚本草稿</button><dialog id="review"><button hidden id="saveDraft">下载待审 TS</button><button onclick="this.parentNode.close()">关闭</button><pre></pre></dialog>');
+  const review=text=>{$('saveDraft').hidden=true;const d=$('review');d.querySelector('pre').textContent=text;if(!d.open)d.showModal()}
+  $('aidraft').onclick=async e=>{
+   if(!e.shiftKey)return createPersonal(true)
+   if(!root)return review('请先打开设计包')
+   $('aidraft').disabled=true
+   try{const strip=n=>({name:n.name,button:!!n.button,children:n.children.map(strip)})
+    review('正在本机分析，仅供审查')
+    review((await rpc('draft',{root:strip(root)})).script)
+   }catch(e){review(e.message)}finally{$('aidraft').disabled=false}
+  }
+  $('personal').onclick=()=>createPersonal(false)
+  async function createPersonal(ai){
+   if($('personal').disabled||$('aidraft').disabled)return
+   if(ai&&(!root||window.nativeOnly()||!/(系统|System)$/i.test(root.name.trim())))return review('AI 新建仅支持未编辑的系统父框。按住 Shift 点击 AI 只取草稿，不写工程。')
+   if(!root)return $('kitDialog').showModal()
+   if(window.nativeOnly())return exportButton.click()
+   let name=safeName($('output').value)
+   if(/(系统|System)$/i.test(root.name.trim())&&!/^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(name))name='System_'+Array.from(root.name).map(c=>c.codePointAt(0).toString(16)).join('').slice(0,32)
+   if(!/^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(name))return review('请先把顶部输出名改为英文字母开头的 2–41 位字母、数字或下划线；也可用生成 Prefab 保留原名。')
+   $('personal').disabled=$('aidraft').disabled=true
+   try{
+    const v=await rpc('p09',{op:'generate',...(ai?{aiCreate:true}:{}),personal:true,quick:true,name,key:name,config:JSON.parse($('p08config').value),keepSubtrees:$('p08keep').value.split(',').map(x=>x.trim()).filter(Boolean),snapshot:{version:1,root}})
+    if(!v.ok)throw Error(v.error)
+    if(ai){
+     review((v.warning||'已新建，入口 UUID 已就绪')+' · '+v.url+'\n草稿仅供审查，未写入工程。\n'+v.script)
+     $('saveDraft').hidden=false
+     $('saveDraft').onclick=()=>{
+       const a=document.createElement('a')
+       a.href=URL.createObjectURL(new Blob([v.script],{type:'text/plain'}))
+       a.download=v.pages[0]+'Draft.ts';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+     }
+    }else window.finishTemplate(v)
+   }catch(e){review(e.message+'。未确认成功前请检查资源目录，手动配置可用生成 Prefab。')}finally{$('personal').disabled=$('aidraft').disabled=false}
+  }
   document.body.insertAdjacentHTML('beforeend',`
     <dialog id="destination">
-      <h3>生成到当前项目</h3>
+      <h3>生成到当前项目 · 2.3</h3>
+      <p>默认直接保留当前编辑。模板仅用于未修改的设计，另存到 assets 下。</p>
+      <button id="blankKit">另建空白弹窗骨架…</button>
+      <button id="p08open">可选模板与合图…</button>
       <label>预制体名称<input id="assetName"></label>
       <label>Prefab 目录</label><div class="row"><input id="prefabFolder" value="assets/FigmaImport"><button id="choosePrefab">选择…</button></div>
       <label>图片目录 · 留空时放在预制体目录内</label><div class="row"><input id="imageFolder" placeholder="例如 assets/resources/images"><button id="chooseImages">选择…</button></div>
@@ -1398,9 +1436,17 @@ window.addEventListener('message',function setup(e){
     plan=null;$('result').textContent='';
     const folder=$('prefabFolder').value.trim(),images=$('imageFolder').value.trim(),name=$('assetName').value.trim();
     $('paths').textContent=folder+'/'+name+'/'+name+'.prefab\n'+(images&&images!==folder?images+'/'+name:folder+'/'+name+'/textures');
-    write.textContent=$('writeMode').value==='new'?'生成':'检查变更';
+    $('blankKit').hidden=$('p08open').hidden=$('writeMode').value!=='new';write.textContent=$('writeMode').value==='new'?'生成':'检查变更';
   }
   dialog.oninput=paths;
+  window.finishTemplate=v=>{
+    latest=v.url;
+    $('generated').textContent=latest+' · '+v.images+' 张图片';
+    $('previewMessage').textContent=v.warning||'';
+    if(dialog.open)dialog.close();preview.showModal()
+  };
+  window.nativeOnly=()=>!root.fid||root.designSource?.startsWith('psd:')||
+    JSON.stringify(root)!==JSON.stringify(original)
   for(const field of ['prefabFolder','imageFolder']){
     $(field).ondrop=e=>{
       e.stopPropagation();e.preventDefault();
@@ -1415,7 +1461,7 @@ window.addEventListener('message',function setup(e){
       catch(e){$('result').textContent=e.message}
     };
   }
-  exportButton.onclick=()=>{if(root){$('assetName').value=safeName($('output').value);paths();dialog.showModal()}};
+  exportButton.onclick=()=>{if(!root){$('kitDialog').showModal();return}if(root){$('assetName').value=safeName($('output').value);paths();dialog.showModal()}};
   $('cancelWrite').onclick=()=>dialog.close();
   write.insertAdjacentHTML('beforebegin','<label>旧版增量原设计包（无快照时必选）<input type="file" accept=".json" id="priorSnapshot"></label>')
   dialog.oncancel=e=>{if(write.disabled)e.preventDefault()};
@@ -1451,7 +1497,7 @@ window.addEventListener('message',function setup(e){
       latest=result.url;$('output').value=$('assetName').value.trim();
       $('generated').textContent=latest+' · '+result.images+' 张图片';
       $('previewMessage').textContent=result.warning||'';
-      dialog.close();preview.showModal();
+      if(dialog.open)dialog.close();preview.showModal();
     }catch(e){paths();$('result').textContent=e.message}
     finally{for(const el of dialog.querySelectorAll('input,select,button'))el.disabled=false}
   };

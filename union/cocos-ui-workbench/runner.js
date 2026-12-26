@@ -1,13 +1,50 @@
-module.exports=function(project,q){
+'use strict'
+const path=require('path')
+let session
+function stop(){
+ if(session&&!session.busy){
+  clearTimeout(session.timer)
+  if(session.child.connected)session.child.disconnect()
+  session=null
+ }
+}
+module.exports=async function(project,q){
+ if(!['preview','generate'].includes(q.op))throw Error('UNKNOWN_OP')
+ if(session&&session.busy)throw Error('处理中，请稍后重试')
+ require('./automation/preflight')()
+ if(session&&(session.project!==project||!session.child.connected))stop()
+ if(!session){
+  const {exe,env}=require('./node-runtime')(true)
+  if(process.env.CUI_LOCAL_AI)env.CUI_LOCAL_AI=process.env.CUI_LOCAL_AI
+  const child=require('child_process').spawn(exe,[path.join(__dirname,'automation/worker.js'),project],{env,stdio:['ignore','ignore','ignore','ipc']})
+  session={child,project}
+ }
+ const s=session
+ s.child.ref()
+ s.busy=true
+ clearTimeout(s.timer)
  return new Promise((resolve,reject)=>{
-  require('./automation/preflight')()
-  const {exe,env}=require('./node-runtime')()
-  const child=require('child_process').spawn(exe,[require('path').join(__dirname,'automation/worker.js'),project],{env,stdio:['pipe','pipe','ignore']})
-  let data=''
-  child.stdout.on('data',b=>data+=b.toString('binary'))
-  child.stdin.on('error',()=>{})
-  child.on('error',reject)
-  child.on('close',()=>{try{resolve(JSON.parse(Buffer.from(data,'binary').toString()))}catch(e){reject(Error('P09 未返回结果，请先检查目标目录'))}})
-  child.stdin.end(JSON.stringify(q))
+  const done=value=>{
+   s.child.removeListener('message',done)
+   s.child.removeListener('error',fail)
+   s.child.removeListener('exit',fail)
+   s.child.removeListener('disconnect',fail)
+   s.busy=false
+   if(value){
+    s.timer=setTimeout(stop,30000)
+    s.timer.unref()
+    s.child.unref()
+    if(s.child.channel&&s.child.channel.unref)s.child.channel.unref()
+    resolve(value)
+   }else{
+    stop()
+    reject(Error('进程中断，请先核对目录，不要重复生成'))
+   }
+  }
+  const fail=()=>done(null)
+  s.child.once('message',done).once('error',fail).once('exit',fail)
+  s.child.once('disconnect',fail)
+  try{s.child.send(q)}catch(e){fail()}
  })
 }
+module.exports.stop=stop

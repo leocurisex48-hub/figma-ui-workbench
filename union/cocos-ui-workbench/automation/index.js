@@ -7,7 +7,7 @@ const interaction=require('./interaction')
 const {validate}=require('../core')
 const {writeNew}=require('../importer')
 const crypto=require('crypto')
-const version='2.2.0-dev.3'
+const version='2.4.0-dev.6'
 const hash=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex')
 const walk=n=>[n,...n.children.flatMap(walk)]
 function fill(rgba){
@@ -24,7 +24,8 @@ function create({project,snapshot}){
    verify()
 
    if(!['preview','generate','changes','apply'].includes(q.op))throw Error('UNKNOWN_OP')
-   const config=q.config||{}
+   const saved=require('./local')(project),config={...saved,...q.config}
+   for(const key of ['aliases','names'])if(saved[key])config[key]={...saved[key],...q.config?.[key]}
    const folder=q.folder||'assets',images=q.images||''
    const write=mode=>writeNew(project,folder,q.name,{...structuredClone(raw),bridgeRevision:0},0,fill,mode,q.token,images,q.before)
    if(q.incremental||config.incremental||['changes','apply'].includes(q.op)){
@@ -41,10 +42,25 @@ function create({project,snapshot}){
     return {ok:true,version,...write(q.op==='changes'?'preview':'apply')}
    }
    validate(raw)
+   if(q.personal){const result=require("./system")(project,q,raw,config,fill);if(result)return result}
    const normalized=normalize(raw),snapshot=normalized.snapshot
    const rules=interaction.plan({snapshot,config,keepSubtrees:[...new Set([...(q.keepSubtrees||[]),...normalized.keepSubtrees])]})
    const warnings=[...normalized.warnings,...rules.warnings]
    const edited=walk(raw.root).some(n=>n.kind==='text'||n.alpha!=null&&n.alpha!==255||n.projectFrame||n.emptySprite||n.mask||n.outline||n.shadow||n.skip||n.active===false||n.localId||n.copyOf||n.ax!=null&&n.ax!==.5||n.ay!=null&&n.ay!==.5)
+   if(q.personal&&require('./style').inspect(raw.root).length&&!raw.root.designSource?.startsWith('psd:')&&!config.nativeOnly&&!q.incremental&&raw.root.fid&&!config.mode&&(!config.template||config.template==='auto')&&!config.roles&&!config.rename&&!config.names&&!config.manualMerge){
+    const style=require('./style'),copy=structuredClone(raw),jobs=style.inspect(copy.root)
+    // Only inspect a pristine checkMark's other protections. Actual visibility is preserved in serialization.
+    for(const job of jobs)if(job.k==='Toggle'&&job.target.active===false)delete job.target.active
+    const checked=normalize(copy),safe=interaction.plan({snapshot:checked.snapshot,config,keepSubtrees:[...checked.keepSubtrees,...(q.keepSubtrees||[])]})
+    const warnings=[...checked.warnings,...safe.warnings]
+    if(!safe.config.nativeOnly&&!safe.keepSubtrees.length&&!warnings.length&&(!jobs.some(j=>j.k==='Toggle')||config.tabs===undefined)&&
+       jobs.length&&walk(raw.root).every(n=>!n.skip&&!n.components&&!n.mask&&!n.binding&&!n.button&&!n.blockInput&&!n.projectFrame&&!n.events&&!n.script&&!n.layout)){
+     const token=hash([raw,config,q.name,version,jobs.map(j=>j.k)])
+     if(q.op==='preview')return {ok:true,token,personal:true,warnings,components:jobs.map(j=>j.k)}
+     if(q.token!==token||!q.key||folder!=='assets'||images)throw Error('STALE')
+     return {ok:true,version,...writeNew(project,folder,q.name,{...structuredClone(raw),bridgeRevision:0},0,fill,'new',null,'',null,(root,files,name)=>style.apply(root,files,name,style.inspect(root)))}
+    }
+   }
    const native=rules.config.nativeOnly||config.mode==='native'||edited||!raw.root.fid||raw.root.designSource?.startsWith('psd:')
    if(!native){
     engine??=advanced({project,snapshot})

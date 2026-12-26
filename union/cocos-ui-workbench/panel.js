@@ -11,7 +11,7 @@ Editor.Panel.extend({
     this.port=channel.port1;
     this.port.onmessage=({data})=>{
       const {id,action,args}=data;
-      if(!['p09','init','pickImage','getImage','mapping','choose','write','preview'].includes(action))return;
+      if(!['draft','localRules','p09','init','pickImage','getImage','mapping','choose','write','preview'].includes(action))return;
       Editor.Ipc.sendToMain('cocos-ui-workbench:'+action,args,(err,result)=>{
         this.port.postMessage({id,result:err?{error:String(err)}:result});
       },120000);

@@ -146,4 +146,4 @@ function commit(project,name,files){
  }catch(e){fs.rmSync(tmp,{recursive:true,force:true});throw e}
  return 'db://assets/'+name+'/'+name+'.prefab'
 }
-module.exports={gradient,materialize,serialize,commit}
+module.exports={classId,gradient,materialize,serialize,commit}

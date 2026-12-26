@@ -59,7 +59,7 @@ function createBridge({pair=secret(),mcp=secret(),creator}={}){
       })
       return
     }
-    if(req.method==='GET'&&route==='/status')return send(200,{version:'0.7',automation:1,union:'2.2.0-dev.3',p09:creator&&creator.p09,entry:!origin&&creator&&creator.entry,creator:creator&&creator.project,optimized:optimized?.summary??null,revision,current:current?.summary??null});
+    if(req.method==='GET'&&route==='/status')return send(200,{version:'0.7',automation:1,union:'2.4.0-dev.6',p09:creator&&creator.p09,entry:!origin&&creator&&creator.entry,creator:creator&&creator.project,optimized:optimized?.summary??null,revision,current:current?.summary??null});
     if(req.method==='GET'&&route==='/optimized')return optimized?send(200,{...optimized.data,bridgeRevision:optimized.summary.revision}):send(404);
     if(req.method==='GET'&&route==='/selection')return current?send(200,{...current.data,bridgeRevision:current.summary.revision}):send(404);
     if(req.method==='DELETE'&&route==='/selection'){revision++;current=null;optimized=null;return send(204)}

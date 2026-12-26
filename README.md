@@ -1,4 +1,4 @@
-# Cocos UI Workbench 2.2.0-dev.3
+# Cocos UI Workbench 2.4.0-dev.6
 
 把 Figma 的一个画框或分层 PSD 变成 Cocos Creator 可复用的界面预制体（Prefab）。可以先整理层级、合并静态图片、检查文字和按钮，再写入工程。第一次建议用空工程试做一个弹窗。
 
@@ -6,10 +6,26 @@
 
 [下载安装](#下载安装) · [连接与发送](#连接与发送) · [弹窗示例](#弹窗示例) · [PSD 导入](#psd-导入) · [编辑与模板](#编辑与模板) · [更新与回退](#更新与回退) · [常见问题](#常见问题) · [开发与验证](#开发与验证)
 
+## 整套系统一次生成
+
+把主界面、列表卡片和详情放入一个系统父 Frame，选中最外层发送。详见[美术编排](union/系统编排.md)和[快速使用](union/快速使用.md)。文档中的 CardsTabs.json 是本地演示文件，公开包不含项目样本。可按示意自行搭建「节日礼包系统」。
+
+- **一键新建** 生成入口、卡片、详情、共享资源及交互控制器，不加载模型。示例入口为 `assets/FestivalGiftSystem/FestivalGiftSystem.prefab`。已有同名目录会停止。
+- **AI 新建并生成脚本草稿** 仅适用于未手改的完整系统。详情动作名与文字一致，限领取或购买。本地模型分类，固定生成器组装 TS，结果框可下载到工程外审查。按 Shift 点击仅取草稿。支付和发奖由项目接入。
+- 模型不随包分发。已验证的独立本地目录 `~/.workbench/local-ai-v1/` 下放 Qwen3-0.6B Q8_0 的 `qwen.gguf`、`llama-b13718/llama-completion` 与同版动态库。仅使用自行核验的可信来源。无依赖或语义冲突时 AI 新建停止。普通生成无需配置。
+
 ## 下载安装
 
-1. 到 [发布页](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/tag/v2.2.0-dev.3) 的 Assets 下载 **P11-2.2.0-dev.3.zip**、**MIGRATION.md** 和 **SHA256SUMS**，放在同一个空目录。GitHub 自动提供的 Source code 需要自行构建。
-2. 在该目录打开终端，执行 `shasum -a 256 -c SHA256SUMS`。两个文件都应显示 OK。解压后确认能找到 `cocos-ui-workbench/package.json` 和 `figma/manifest.json`。把解压目录放在长期保留的位置。
+**只装 Creator 的快捷方式**　先保存并关闭目标工程，进入其 `packages` 目录（没有则新建），确认上一级有 project.json，使用 macOS 终端执行下面一行。校验失败或发现旧包会停止。安装前请核对下文 Node 要求，首次使用 Figma 请另取完整包。
+
+```sh
+( set -eu; test "${PWD##*/}" = packages && test -f ../project.json || { echo "请进入目标 Creator 项目的 packages 目录"; exit 1; }; for p in cocos-ui-workbench figma-ui-workbench; do if [ -e "$p" ] || [ -L "$p" ]; then echo "已存在 $p，请先备份移出"; exit 1; fi; done; if find . -mindepth 2 -maxdepth 2 -name package.json -exec grep -El '"name"[[:space:]]*:[[:space:]]*"(cocos|figma)-ui-workbench"' {} + | grep -q .; then echo "发现同名扩展，请先移出"; exit 1; fi; d=$(mktemp -d); trap 'rm -rf "$d"' EXIT; curl -fLsS https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.6/Creator-2.4.0-dev.6.zip -o "$d/c.zip"; echo "4b417c3bb884d5a64acad722cb30d40e558769efb7fa491cb564534700c139e0  $d/c.zip" | shasum -a 256 -c -; unzip -q "$d/c.zip" -d "$d"; mkdir cocos-ui-workbench; ditto "$d/cocos-ui-workbench" cocos-ui-workbench; echo "已安装 2.4.0-dev.6" )
+```
+
+**完整安装**
+
+1. 到 [发布页](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/tag/v2.4.0-dev.6) 的 Assets 下载 **Workbench-2.4.0-dev.6.zip**、**MIGRATION.md** 和 **SHA256SUMS**，放在同一个空目录。GitHub 自动提供的 Source code 需要自行构建。
+2. 在该目录打开终端，执行 `shasum -a 256 -c SHA256SUMS`。请同时下载发布页其余附件，所有校验项都应显示 OK。解压后确认能找到 `cocos-ui-workbench/package.json` 和 `figma/manifest.json`。把解压目录放在长期保留的位置。
 3. 按[迁移说明](union/MIGRATION.md)核对 Node 可执行文件。可用 `node -v` 和 `shasum -a 256 "$(command -v node)"` 检查版本和摘要。版本相同也要匹配摘要。若 Creator 找不到它，在启动 Creator 的环境中将 `CUI_NODE` 指向该可执行文件的绝对路径。
 4. **Creator 端**。保存并关闭目标工程，把整个 `cocos-ui-workbench` 复制到该工程的 `packages` 下，缺目录可新建。确认路径为 `工程/packages/cocos-ui-workbench/package.json`。打开工程，从 **扩展 → Cocos UI Workbench** 进入。看到「打开设计包」「导入 PSD」「生成 Prefab」即已打开目标面板。
 5. **Figma 桌面端**。打开设计文件，在主菜单选 **Plugins → Development → Import plugin from manifest…**（插件 → 开发 → 从清单导入插件），选择解压的 `figma/manifest.json`。再到 Plugins → Development 找到 **Figma UI Workbench · 本地桥接** 并运行。窗口出现「发送当前选区」「读取选区」即成功。这里显示的 **P01 1.2.0** 是兼容发送端版本。
@@ -49,9 +65,10 @@
 - **普通编辑**。在树中选节点，右键整理层级、锁定或隐藏。拖动画布控制点调整大小，Shift 等比，Option 临时取消吸附，Esc 取消拖动。「撤销」「重做」用于草稿。隐藏导出为未激活，排除会跳过整棵子树。
 - **合并切图**。多选同一父级下连续的静态装饰，点「合并切图」，核对遮挡顺序。文字、动态图片、动画入口和交互热区应独立保留。误合并可撤销。先保存设计包再尝试「智能优化」。
 - **Label**。右侧检查文本、字号、行高、颜色和对齐。需要近似转换栅格文字时，发送前勾选「附带栅格文字内容和样式」，仅向可信端发送。该选项只附带信息，不保证转换。缺元数据可继续保图，字体、阴影和渐变需人工核对。
-- **模板与 Tabs**。点「自动生成 · 2.2」，默认使用 `{"template":"auto"}`，按需填写逗号分隔的保护 ID，点「比较层级」。检查前后树、合图、保护与警告。特定合成结果稿可点「套用合成结果双页签」，预设依赖固定节点 ID，普通按钮不要套用。自定义时用两个按钮根 ID 填 `tabs.items`，用其中一个填 `selectedId`，设 `enabled` 为 true。检查 normal 和 checkMark 两态及初选，填新目录后点「生成新预制体」。不匹配时回到普通生成，勿强套模板。
+- **模板与 Tabs**。在「生成 Prefab」里打开「可选模板与合图」，比较层级并检查保护和初选。系统页签按美术编排命名，普通双色按钮不会仅因颜色转为页签。
 
 ## 更新与回退
+
 
 **更新插件**。保存场景并关闭对应工程，备份旧插件、local 配置、`.fui-sync`、资产和配套 meta。移出旧包，再整目录安装新版，避免混装。Figma 兼容端可保留。需更新时关闭插件，备份旧目录，替换原导入位置的完整 figma 目录并重新运行。路径改变时重新导入清单。核对菜单、配对和练习稿后再使用正式工程。
 
@@ -71,6 +88,8 @@
 
 ## 开发与验证
 
+本版已在隔离 Chromium 面板经文件中继连接 Creator 2.4.10 主进程，核对系统引用、AssetDB 入口 UUID 和草稿类型。桌面实装确认面板可载入，未在用户工程执行全程生成。
+
 面板可独立运行。原生导出、规则优化和模板无需 AI。需要可选 AI 辅助时，由自己信任的外部客户端调用工具，先审查数据范围。下文旧版只读 MCP 与新版 Bot 写入接口权限不同。
 
 Bot 在 Node 中使用 `require('./cocos-ui-workbench/automation').create({project,snapshot})` 获取同步调用函数（从 union 目录运行）。先用 `{op:'preview',config:{mode:'native'}}` 预览，再用相同配置及 `op:'generate'`、新名称 name、请求键 key 和预览返回的 token 生成。增量先 changes 再 apply，传完整旧快照 before。超时先核对结果目录，不要直接重复提交。
@@ -83,6 +102,7 @@ Bot 在 Node 中使用 `require('./cocos-ui-workbench/automation').create({proje
 cd union
 sh build.sh
 node test.js
+node --test system.test.js
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node ../combined/tests/panel.js ../combined/tests/layout.psd
 ```
 

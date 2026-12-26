@@ -1,10 +1,37 @@
-<dialog id="p08" style="width:85vw;height:80vh;padding:20px;border:0;border-radius:16px">
+<dialog id="kitDialog"><h3>另建空白骨架</h3>
+<p>不会导入当前设计。背景为空槽，需另绑美术和业务事件。</p>
+<select id="kitType"><option>LargePopup</option><option>LargeTabsPopup</option><option>SmallPopup</option><option>SmallTabsPopup</option></select>
+<label>assets/ <input id="kitName" value="NewPopup"></label>
+<button id="kitGo">新建骨架</button><button onclick="this.parentElement.close()">返回</button><p id="kitResult"></p></dialog>
+<script>
+document.addEventListener('click',e=>{if(e.target.id==='blankKit')document.getElementById('kitDialog').showModal()})
+document.getElementById('kitGo').onclick=async function(){
+ const dialog=document.getElementById('kitDialog')
+ const name=document.getElementById('kitName').value.trim()
+ const buttons=dialog.querySelectorAll('button,select,input')
+ buttons.forEach(n=>n.disabled=true)
+ dialog.oncancel=e=>e.preventDefault()
+ try{
+  const v=await window.p09rpc('p09',{op:'generate',blankKit:document.getElementById('kitType').value,name})
+  if(!v.ok)throw Error(v.error)
+  dialog.close();window.finishTemplate(v)
+ }catch(e){document.getElementById('kitResult').textContent=e.message}
+ finally{buttons.forEach(n=>n.disabled=false);dialog.oncancel=null}
+}
+</script>
+<dialog id="p08"  style="width:85vw;height:80vh;padding:20px;border:0;border-radius:16px">
 <h2>功能层级与静态合图</h2>
+<details><summary>内置规则已启用 · 2.4.0-dev.6（展开查看）</summary>
+<p>无需文件或 AI。一键新建保留已规范背包、提示、列表、双态页签路径并补对应组件。结果弹窗按奖励、标题、确认、数量、特效和同组动作识别。RewardItem / SelectedBouquet → selectedBouquet，FooterActions / ActionRow / btns → btns，文字 lb_*，按钮 btnContinue / btnWarehouse。大、小窗和各自双页签可选空白骨架。</p>
+<p>合成成功 + 已放入仓库 + 左继续合成、右查看仓库，结构和底图匹配才套用双态，默认左白右黄。普通双色保留按钮。仅合并连续静态装饰，保护文字、交互、绑定及指定子树。Label 字体效果近似，冲突请比较。显式配置优先，tabs:false 禁用。</p></details>
+<button id="p08remember">记住通用补充</button><button id="p08reset">恢复内置</button><span id="p08note"></span>
+<label>可选补充 JSON <input id="p08file" type="file" accept=".json"></label>
+<button id="p08save">另存规则</button>
 <label>模板与命名配置 <input id="p08config" style="width:36%" value='{"template":"auto"}'></label>
-<button id="p08tabs">套用合成结果双页签</button>
+<button id="p08tabs">双页签（右侧初选）</button>
 <label>保护 ID <input id="p08keep" placeholder="逗号分隔"></label>
-<label>新目录 <input id="p08name" value="ResultPopup"></label>
-<p><button id="p08preview">比较层级</button> <button id="p08generate" disabled>生成新预制体</button> <button onclick="document.getElementById('p08').close()">关闭</button></p>
+<label>新目录 assets/ <input id="p08name" value="ResultPopup"></label>
+<p><button id="p08quick">一键套用并新建（文字近似）</button> <button id="p08preview">比较层级</button> <button id="p08generate" disabled>生成新预制体</button> <button onclick="document.getElementById('p08').close()">关闭</button></p>
 <strong id="p08status"></strong>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><pre id="p08before"></pre><pre id="p08after"></pre></div>
 <details open><summary>合图、保护与警告</summary><pre id="p08groups"></pre></details>
@@ -13,21 +40,72 @@
 {
  const el=id=>document.getElementById('p08'+id)
  let token
- el('open').onclick=()=>el('').showModal()
- const tree=nodes=>{
+ function invalidate(){token=null;el('generate').disabled=true;for(const id of ['before','after','map','groups'])el(id).textContent='';el('status').textContent='请重新比较层级或一键新建'}
+ let revision=0
+ el('').oninput=()=>{revision++;invalidate()}
+ async function prefs(value){
+  const rev=++revision
+  try{
+   const {rules}=await window.p09rpc('localRules',value===undefined?{}:{value})
+   if(rev!==revision)return
+   el('config').value=JSON.stringify({template:'auto',...rules})
+   el('note').textContent=Object.keys(rules).length?'已读取本项目补充':'使用内置默认'
+   invalidate()
+  }catch(e){el('note').textContent=e.message}
+ }
+ window.loadLocalRules=()=>prefs()
+ el('remember').onclick=()=>{try{prefs(JSON.parse(el('config').value))}catch(e){el('note').textContent=e.message}}
+ el('reset').onclick=()=>prefs({})
+ el('remember').type=el('reset').type='button'
+ el('file').onchange=async()=>{
+  try{
+   const f=el('file').files[0]
+   if(!f||f.size>65536)throw Error('请选择 64 KB 以内的 JSON')
+   const obj=JSON.parse(await f.text())
+   if(!obj||Array.isArray(obj)||typeof obj!=='object')throw Error('规则需为对象')
+   el('config').value=JSON.stringify(obj);invalidate()
+  }catch(e){el('status').textContent=e.message}
+ }
+ el('save').onclick=()=>{
+  try{
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(JSON.parse(el('config').value),null,2)],{type:'application/json'}))
+   a.download='local-rules.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  }catch(e){el('status').textContent=e.message}
+ }
+ el('').oncancel=e=>{if(el('quick').disabled)e.preventDefault()}
+ document.addEventListener('click',event=>{if(event.target.id!=='p08open')return;
+   if(window.nativeOnly()){
+     $('result').textContent='PSD、缺标识或手动调整的设计，请直接点生成保留编辑。';return
+   }
+   invalidate();el('').showModal()
+ }
+ );const tree=nodes=>{
   const by=new Map(nodes.map(n=>[n.id,n]))
   function line(n,d){return '  '.repeat(d)+n.name+'  '+n.id+'\n'+n.children.map(k=>line(by.get(k),d+1)).join('')}
   return line(nodes.find(n=>n.parent==null),0)
  }
- async function run(op){
+ async function run(op,quick=false){
   try{
-   const name=el('name').value
-   const q={op,name,key:name,token,config:JSON.parse(el('config').value),keepSubtrees:el('keep').value.split(',').map(x=>x.trim()).filter(Boolean),snapshot:{version:1,root}}
+   const name=el('name').value.trim()
+   if(!/^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(name))throw Error('名称需英文开头，2–41 个字母、数字或下划线')
+   if(window.nativeOnly())throw Error('设计已修改，请关闭后直接生成')
+   const q={op,name,key:name,quick,token:quick?undefined:token,config:JSON.parse(el('config').value),keepSubtrees:el('keep').value.split(',').map(x=>x.trim()).filter(Boolean),snapshot:{version:1,root}}
+   if(!q.config||Array.isArray(q.config)||typeof q.config!=='object')throw Error('配置必须是 JSON 对象')
    if(!window.p09rpc)throw Error('请在 Creator 内使用自动生成')
    if(q.config.incremental)throw Error('增量更新请使用原生生成中的预览变更，不会自动新建')
-   const v=await window.p09rpc('p09',q)
-   if(!v.ok)throw Error(v.error||'请求失败')
-   if(op==='generate'){el('status').textContent=v.url+(v.warning||"");return}
+   let v
+   const fields=el('').querySelectorAll('button,input')
+   fields.forEach(b=>b.disabled=true)
+   try{v=await window.p09rpc('p09',q)}finally{fields.forEach(b=>b.disabled=false)}
+   if(!v.ok){el('groups').textContent=JSON.stringify(v.warnings||[],null,2);throw Error(v.error||'请求失败')}
+   if(op==='generate'){el('').close();window.finishTemplate(v);return}
+   if(!v.layout||v.layout.template==='Native'||v.layout.template==='Preserve'||v.warnings?.some(w=>['TABS_NOT_APPLIED','TAB_ASSETS_UNAVAILABLE','TABS_PROTECTED_OR_INVALID','PROTECTED_MERGE','UNKNOWN_KEEP_ID'].includes(w.code))){
+    invalidate();el('status').textContent='规则不确定或存在受保护编辑，请关闭后直接生成。'
+    el('groups').textContent=JSON.stringify(v.warnings,null,2)
+    for(const id of ['before','after','map'])el(id).textContent=''
+    return
+   }
    token=v.token;el('generate').disabled=false
    el('status').textContent=(v.layout?.template||'兼容模式')+' · '+(v.before?.length||layers.length)+' → '+v.nodes.length+(v.layout?.template==='Native'?'（含根节点，排除 '+(v.before.length-v.nodes.length)+'）':'')
    el('before').textContent=v.before?tree(v.before):'原工作台层级'
@@ -36,7 +114,11 @@
    el('map').textContent=JSON.stringify(v.mapping||[],null,2)
   }catch(e){el('generate').disabled=true;el('status').textContent=e.message}
  }
- el('tabs').onclick=()=>{el('config').value='{"template":"ResultPopup","tabs":{"enabled":true,"items":["53:3350","53:3353"],"selectedId":"53:3353"}}';el('generate').disabled=true}
+ el('tabs').onclick=()=>{try{
+  const cfg=JSON.parse(el('config').value)
+  cfg.tabs={enabled:true};el('config').value=JSON.stringify(cfg);invalidate()
+ }catch(e){el('status').textContent=e.message}}
+ el('quick').onclick=()=>run('generate',true)
  el('preview').onclick=()=>run('preview')
  el('generate').onclick=()=>run('generate')
 }

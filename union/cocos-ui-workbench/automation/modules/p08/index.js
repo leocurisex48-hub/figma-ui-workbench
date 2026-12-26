@@ -29,6 +29,7 @@ function plan(input){
 }
 function create({project,snapshot}){
  const source=structuredClone(snapshot),jobs=new Map()
+ let memo
  function prepare({config={},keepSubtrees=[]}){
   if(config.mode==='legacy'){
    const old=require('../p01').compose(source,{textMode:config.textMode,keepSubtrees})
@@ -41,9 +42,12 @@ function create({project,snapshot}){
   const start=performance.now()
   try{
    assert(['preview','generate'].includes(q.op),'UNKNOWN_OP')
-   const {view,root}=prepare(q)
+   const signature=JSON.stringify([q.config||{},q.keepSubtrees||[],q.name])
+  const hit=memo&&memo.signature===signature
+  if(!hit)memo={signature,...prepare(q)}
+  const {view,root}=structuredClone(memo)
    const token=sha([version,source,q.config||{},q.keepSubtrees||[],view])
-   if(q.op==='preview')return {ok:true,version,token,ms:performance.now()-start,...view}
+   if(q.op==='preview')return {ok:true,version,token,reused:!!hit,ms:performance.now()-start,...view}
    assert(q.token===token,'STALE')
    assert(typeof q.key==='string'&&q.key.length>0,'KEY')
    const digest=sha([q.name,token])
@@ -52,7 +56,7 @@ function create({project,snapshot}){
    assert(/^[A-Za-z][A-Za-z0-9_]{1,40}$/.test(q.name),'NAME')
    const files=view.legacy?require('../../src/creator/figma-ui-workbench/core').pack(root,q.name):serialize(root,view,q.name)
    const url=commit(project,q.name,files)
-   const response={ok:true,version,token,url,ms:performance.now()-start,images:Object.keys(files).filter(f=>f.endsWith('.png')).length}
+   const response={ok:true,version,token,url,reused:!!hit,ms:performance.now()-start,images:Object.keys(files).filter(f=>f.endsWith('.png')).length}
    jobs.set(q.key,{digest,response:structuredClone(response)})
    return response
   }catch(e){return {ok:false,error:e.message.slice(0,180),ms:performance.now()-start}}

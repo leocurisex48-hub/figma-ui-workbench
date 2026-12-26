@@ -5,15 +5,23 @@ function fillPng(rgba){
   const pixel=[b*a,g*a,r*a,a].map(v=>Math.round(v*255));
   return require('electron').nativeImage.createFromBitmap(Buffer.from([...pixel,...pixel,...pixel,...pixel]),{width:2,height:2}).toPNG().toString('base64');
 }
-function refresh(url,scope='db://assets'){
+function refresh(url,scope='db://assets',texture){
   return new Promise(resolve=>{
     const done=err=>{
       clearTimeout(timer);
-      const uuid=!err&&Editor.assetdb.urlToUuid(url);
+      let uuid
+      try{
+        const actual=!err&&Editor.assetdb.urlToUuid(url)
+        if(actual&&url.startsWith('db://assets/')){
+          const meta=path.join(project(),url.slice(5)+'.meta')
+          if(JSON.parse(fs.readFileSync(meta,'utf8')).uuid===actual)uuid=actual
+        }
+      }catch(e){uuid=null}
       resolve(uuid?'':'文件已写入，资源库仍待刷新。请检查资源管理器，勿重复导入。');
     };
     const timer=setTimeout(()=>resolve('资源刷新超时，请在资源管理器确认文件。'),45000);
-    try{Editor.assetdb.refresh(scope,done)}catch(e){done(e)}
+    const scan=err=>{if(err)return done(err);try{Editor.assetdb.refresh(scope,done)}catch(e){done(e)}}
+    try{if(texture)Editor.assetdb.refresh(texture,scan);else scan()}catch(e){done(e)}
   });
 }
 const host=require('./host');
@@ -31,7 +39,7 @@ function reply(event,fn){
   Promise.resolve().then(fn).then(result=>event.reply(null,result),e=>event.reply(null,{error:e.message,code:e.code,reason:e.reason,warnings:e.warnings}));
 }
 module.exports={
-  load(){},unload(){host.stop()},
+  load(){},unload(){require('./runner').stop();host.stop()},
   messages:{
     open(){Editor.Panel.open('cocos-ui-workbench')},
     p09(event,q){reply(event,async()=>{
@@ -41,11 +49,13 @@ module.exports={
         const v=await require('./runner')(project(),q)
         if(v.ok&&q.op==='generate'){
           lastUrl=v.url
-          v.warning=await refresh(v.url,'db://assets/'+q.name)
+          v.warning=await refresh(v.url,v.url.slice(0,v.url.lastIndexOf('/')))
         }
         return v
       }finally{running=false}
     })},
+    draft(event,args){reply(event,()=>require('./automation/draft').analyze(args.root))},
+    localRules(event,args){reply(event,async()=>({rules:require('./automation/local')(project(),args.value)}))},
     init(event){reply(event,async()=>({...readSettings(),pair:await host.start({
         p09:'2.1.0-dev.1',entry:__filename,
         preview09:q=>require('./runner')(project(),Object.assign({},q,{op:'preview'})),
@@ -107,7 +117,9 @@ module.exports={
             fs.mkdirSync(path.dirname(settings()),{recursive:true});
             fs.writeFileSync(settings(),JSON.stringify({folder,images}));
           }catch(e){Editor.warn('目录偏好未保存')}
-          result.warning=await refresh(result.url);
+          const scope=result.url.slice(0,result.url.lastIndexOf('/'));
+          const texture=images&&images!==folder?'db://'+images+'/'+name.trim():null;
+          result.warning=await refresh(result.url,scope,texture);
           return result;
         }finally{running=false}
       });

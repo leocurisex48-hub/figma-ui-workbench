@@ -1,0 +1,65 @@
+cc.Class({
+ extends:cc.Component,
+ properties:{tabs:[cc.Toggle],off:[cc.Node],on:[cc.Node],tabKeys:'[]',claim:false,gap:0,top:0,offset:0,variants:[cc.Prefab],slot:cc.Node,item:cc.Prefab,detail:cc.Prefab,defaults:'',links:''},
+ onLoad(){
+  this.pending=new Set();this.paths=JSON.parse(this.links)
+  const body=this.body=new cc.Node('content')
+  this.slot.addChild(body);body.anchorY=1;body.y=this.slot.height/2
+  const sc=this.slot.addComponent(cc.ScrollView);sc.horizontal=false;sc.vertical=true;sc.content=body
+  const panel=this.panel=cc.instantiate(this.detail);this.node.addChild(panel);panel.setPosition(0,0);panel.active=false
+  this.parts=this.partsOf(panel,1)
+  const btn=this.parts[3]
+  this.initialOpacity=btn.opacity
+  this.caption=btn.getComponentsInChildren(cc.Label).find(l=>l.string==='领取')
+  this.original=this.caption&&this.caption.string
+  this.parts[2].on('click',this.hide,this);this.parts[3].on('click',this.request,this)
+  this.node.on('system-data',this.refresh,this);this.node.on('system-state',this.updateState,this)
+  const initial=JSON.parse(this.defaults);this.byId=new Map(initial.map(r=>[r.id,r.variant||0]));this.refresh(initial)
+ },
+ onEnable(){this.syncTabs();this.tabs.forEach(t=>t.node.on('toggle',this.route,this))},
+ onDisable(){this.tabs.forEach(t=>t.node.off('toggle',this.route,this))},
+ syncTabs(){this.tabs.forEach((t,i)=>{this.off[i].active=!t.isChecked;this.on[i].active=t.isChecked})},
+ route(t){this.syncTabs();const i=this.tabs.indexOf(t);if(i>=0&&t.isChecked)this.node.emit('system-tab',JSON.parse(this.tabKeys)[i])},
+ partsOf(root,k){return this.paths[k].map(path=>path.reduce((n,i)=>n.children[i],root))},
+ paint(parts,row){parts[0].getComponent(cc.Label).string=row.title;parts[1].getComponent(cc.Label).string=row.status},
+ refresh(data){
+  if(!Array.isArray(data)||new Set(data.map(r=>r&&r.id)).size!==data.length||data.some(r=>!r||!r.id||typeof r.title!=="string"||typeof r.status!=="string"))return
+  this.hide();this.body.children.slice().forEach(n=>{n.targetOff(this);n.removeFromParent();n.destroy()})
+  this.rows=data.map(r=>Object.assign({},r))
+  let y=this.top;this.cards=this.rows.map(row=>{
+   const v=this.byId.get(row.id)||0;const n=cc.instantiate(v?this.variants[v-1]:this.item);this.body.addChild(n);n.setPosition(this.offset,-y-n.height/2);y+=n.height+this.gap
+   const parts=this.partsOf(n,v?v+1:0);this.paint(parts,row)
+   n.on('click',()=>{this.current=row;this.paint(this.parts,row);this.panel.active=true;this.syncAction()},this)
+   return parts
+  })
+  this.body.setContentSize(this.slot.width,Math.max(y-this.gap,this.slot.height));this.body.y=this.slot.height/2
+ },
+ hide(){this.panel.active=false;this.current=null},
+ disabled(r){return r.disabled===true||(r.disabled!==false&&this.claim&&(['待解锁','未解锁'].includes(r.status)||!r.repeatable&&r.status==='已领取'))},
+ syncAction(){
+  const r=this.current;if(!r)return
+  const waiting=this.pending.has(r.id),blocked=waiting||this.disabled(r),btn=this.parts[3]
+  btn.getComponent(cc.Button).interactable=!blocked
+  btn.opacity=blocked?110:this.initialOpacity
+  if(this.caption)this.caption.string=waiting?'处理中':blocked?(['已领取','待解锁','未解锁'].includes(r.status)?r.status:'不可用'):this.original
+ },
+ request(){
+  const r=this.current
+  if(!r||this.pending.has(r.id)||this.disabled(r))return
+  this.pending.add(r.id);this.syncAction();this.node.emit('system-request',r.id)
+ },
+ updateState(id,value){
+  const i=this.rows.findIndex(r=>r.id===id)
+  const patch=typeof value==='string'?{status:value}:value
+  if(!patch||typeof patch!=='object'||!(typeof patch.status==='string'||typeof patch.disabled==='boolean'||patch.failed===true))return
+  this.pending.delete(id)
+  if(i<0)return
+  const r=this.rows[i]
+  if(typeof patch.status==='string')r.status=patch.status
+  if(typeof patch.disabled==='boolean')r.disabled=patch.disabled
+  else if(typeof patch.status==='string'&&r.disabled===false)delete r.disabled
+  this.paint(this.cards[i],r)
+  if(this.current===r){this.paint(this.parts,r);this.syncAction()}
+ },
+ onDestroy(){this.node.targetOff(this);if(this.parts)this.parts.slice(2).forEach(n=>{if(cc.isValid(n))n.targetOff(this)})}
+})
