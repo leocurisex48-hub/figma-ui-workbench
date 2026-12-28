@@ -1,0 +1,19 @@
+{
+  "name": "Figma UI Workbench · 本地桥接",
+  "id": "1583062113746140801",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ],
+    "devAllowedDomains": [
+      "http://localhost:41739"
+    ]
+  }
+}

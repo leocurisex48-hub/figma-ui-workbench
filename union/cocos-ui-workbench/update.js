@@ -113,6 +113,14 @@ function unpack(b,dir,v){
  check(p===end&&next===d(end+16))
  const root=path.join(dir,plugin)
  identity(root,v)
+ const sender=path.join(root,'figma')
+ check(fs.existsSync(sender)&&fs.readdirSync(sender).sort().join(',')==='code.js,manifest.json,ui.html','Figma 发送端文件不完整')
+ const manifest=JSON.parse(fs.readFileSync(path.join(sender,'manifest.json'),'utf8'))
+ check(manifest.id==='1583062113746140801'&&manifest.main==='code.js'&&manifest.ui==='ui.html','Figma 发送端身份不符')
+ for(const name of [manifest.main,manifest.ui]){
+  const st=fs.lstatSync(path.join(sender,name))
+  check(st.isFile()&&st.size>0,'Figma 发送端入口无效')
+ }
  const deps=JSON.parse(fs.readFileSync(path.join(root,"automation/dependencies.json")))
  check(Object.keys(deps).length>0)
  for(const [name,digest] of Object.entries(deps)){
@@ -206,6 +214,6 @@ exports.latest=latest
 exports.unpack=unpack
 exports.tree=tree
 exports.create=idle=>updater(__dirname,get,async (v,project)=>{
- const r=await require('electron').dialog.showMessageBox({type:'question',buttons:['取消','备份并升级'],defaultId:0,cancelId:0,message:'从官方 GitHub 下载 '+v+' 并替换本项目工作台？',detail:'目标工程 '+project+'。请先保存草稿。不会自动关闭编辑器，重新载入扩展或下次正常启动后生效。'})
+ const r=await require('electron').dialog.showMessageBox({type:'question',buttons:['取消','备份并升级'],defaultId:0,cancelId:0,message:'从官方 GitHub 下载 '+v+' 并替换本项目工作台及内置 Figma 发送端？',detail:'目标工程 '+project+'。请先保存草稿并关闭 Figma 工作台插件。不会自动关闭编辑器，重新载入扩展或下次正常启动后生效。'})
  return r.response===1
 },require('os').homedir(),idle)

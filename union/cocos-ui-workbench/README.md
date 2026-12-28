@@ -1,5 +1,5 @@
-# Cocos UI Workbench 1.3
-将 cocos-ui-workbench 文件夹放进 Creator 2.4.10 项目 packages，重启后打开「扩展 → Cocos UI Workbench」。旧版可并存，建议一次只开一个工作台接收 Figma 选区。
+# Cocos UI Workbench
+将 cocos-ui-workbench 文件夹放进 Creator 2.4.10 项目 packages，重启后打开「扩展 → Cocos UI Workbench」。旧版先备份移出。首次在 Figma 桌面端选择 Plugins → Development → Import plugin from manifest，导入本扩展内的 `figma/manifest.json`。同路径升级后关闭再运行插件，无需重复导入。
 - PSD 可直接拖入，或点「导入 PSD」。本地解析分层 RGB 8 位文件，无需配对。换稿前先保存设计包。
 - 默认保留 PSD 原始图层边界，按需勾选裁边并补偿坐标。文字默认可编辑，系统字体可能有差异，也可按图导入。按钮仅生成组件，点击事件由业务绑定。隐藏层默认排除，勾选后以未激活状态导出。
 - 使用节点树整理层级、命名、显隐和静态合图。点生成 Prefab 选择工程内的目录，生成后选择预览方式。相同 PNG 在本次导出内复用。

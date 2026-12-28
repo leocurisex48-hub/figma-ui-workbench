@@ -1,0 +1,147 @@
+<!doctype html><meta charset="utf-8">
+<style>body{font:14px/1.6 sans-serif;margin:18px;color:#27243c}button,a,input{border:1px solid #ddd;padding:9px;border-radius:7px;text-decoration:none;font:inherit}button,a{cursor:pointer;color:#5642bd;background:white}#send,#connect{background:#5942cf;color:white}button:disabled{opacity:.4}p{overflow:auto;max-height:68px}small{color:#69657e}input{width:205px}hr{border:0;border-top:1px solid #eee;margin:20px 0}</style>
+<style>body{margin:16px}p{margin:8px 0}#send{width:100%;font-weight:bold}label{display:flex;gap:7px;align-items:flex-start;margin:9px 0}input[type=checkbox]{width:16px;height:16px;flex:none;margin:3px 0}#key{width:60%}summary{cursor:pointer;color:#5841bc}#selection{overflow-wrap:anywhere;background:#f5f4fb;padding:10px;border-radius:8px}#state{color:#514394}small{display:block;font-size:12px}</style>
+<b>Figma UI Workbench · 2.4.0-dev.17</b> <small id="health">等待主端</small>
+<p id="state">等待本机工作台连接</p><p id="selection">选择分区、组或画框</p>
+<button id="send" disabled>发送当前选区</button>
+<p id="msg" style="overflow-wrap:anywhere;white-space:pre-wrap"></p><button hidden id="locate">定位图层</button>
+<details><summary>选项与离线导出</summary>
+<label><input type="checkbox" id="captureText" checked>手动本机发送时附带可提取的栅格文字及样式</label>
+<small>仅选区内适用文字，保留原图。是否转 Label 由工作台决定。双态页签包含未选中态。</small>
+<label><input type="checkbox" id="auto" disabled>切换选区自动发送</label>
+<label><input type="checkbox" id="remote">允许本机配对端请求当前选区</label>
+<input id="key" type="password" autocomplete="off" placeholder="手动连接"><button id="connect">连接</button>
+<p><button id="go">读取选区</button> <a hidden id="save" download="selection.fui.json">保存设计包</a></p></details>
+<script>
+const el=id=>document.getElementById(id);
+let ready=false,lastSeq=0,channel=null;
+let code='',busy=false,mode='',timer,pending=false,epoch=0;
+function update(){
+  el('send').disabled=!ready||!code||busy;el('auto').disabled=!code;el('go').disabled=!ready||busy;
+  el('connect').textContent=code?'断开':'连接';el('key').disabled=!!code;
+}
+function disconnect(){
+  el('remote').checked=false;epoch++;code='';el('key').value='';el('auto').checked=false;pending=false;
+  clearTimeout(timer);el('state').textContent='未连接';update();
+}
+async function call(path,body,signal){
+  const res=await fetch('http://localhost:41739/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+code},
+    body,signal,credentials:'omit',redirect:'error'});
+  if(!res.ok)throw Error(({401:'配对码失效，请重新连接',409:'正在接收其他选区',413:'设计包超过 100 MB',400:'设计包无效或超过 10000 层'})[res.status]||'连接失败');
+  return res.json();
+}
+setInterval(async()=>{
+  if(!code||busy||el('connect').disabled)return;
+  const id=epoch;
+  try{await call('status')}catch(e){if(id===epoch){disconnect();automatic=true;el('state').textContent='连接中断，正在重新发现'}}
+},8000);
+el('connect').onclick=async()=>{
+  if(code){automatic=false;return disconnect()}
+  code=el('key').value.trim();if(!code)return;
+  const id=++epoch;el('connect').disabled=true;
+  try{await call('status');el('state').textContent='● 已连接 · 仅本机';el('key').value=''}
+  catch(e){if(id===epoch){disconnect();el('state').textContent=e.message+' · 检查本地服务与网络权限'}}
+  finally{el('connect').disabled=false;update()}
+};
+const joinId=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
+let automatic=true;
+async function discover(){
+  if(code||!automatic||el('key').value||busy)return;
+  const before=epoch;
+  try{
+    const r=await fetch('http://localhost:41739/join',{method:'POST',headers:{'X-Fui-Id':joinId,'X-Fui-Role':'Figma'},redirect:'error'});
+    if(!r.ok)return;
+    const data=await r.json();
+    if(epoch!==before||code||el('key').value)return;
+    if(data.pair){el('key').value=data.pair;await el('connect').onclick()}
+    else el('state').textContent='请在工作台允许 Figma · '+data.code;
+  }catch(e){if(!code&&automatic)el('state').textContent='等待本机桥接启动…'}
+}
+setInterval(discover,3000);setTimeout(discover,700);
+let job,watchdog,upload;
+
+function finish(){
+  clearTimeout(watchdog);upload=null;job=null;busy=false;update();
+  if(pending){pending=false;schedule()}
+}
+function stage(label){
+  el('msg').textContent=label;
+  clearTimeout(watchdog);
+  const expected=job,step=++job.step;
+  watchdog=setTimeout(()=>{
+    if(!job||job!==expected||job.step!==step)return;
+    if(upload)upload.abort();
+    pending=false;clearTimeout(timer);el('msg').textContent=upload?'收稿未确认，请勿重复发送':label+' 超时，未上传';
+    finish();
+  },60000);
+}
+let checking=false;
+setInterval(async()=>{
+  if(!code||busy||checking||!el('remote').checked)return;
+  checking=true;
+  const session=epoch;
+  try{
+    const r=await call('pending');
+    if(r.id&&session===epoch&&!busy&&el('remote').checked)run('bridge',r.id);
+  }catch{}finally{checking=false}
+},750);
+function run(type,captureId,manual=false){
+  if(!ready||busy||type==='bridge'&&!code)return;
+  el('locate').hidden=true;job={step:0,captureId,epoch,requestId:displayId+'-'+(++serial)};
+  busy=true;mode=type;update();el('save').hidden=true;stage('正在等待 Figma 响应…');
+  try{parent.postMessage({pluginMessage:{displayId,mode:type,captureText:manual&&el("captureText").checked,requestId:job.requestId}},'*')}catch{el('msg').textContent='主端请求失败，未上传';finish()}
+}
+let serial=0,lastFocus;
+el('locate').onclick=()=>{clearTimeout(timer);pending=false;el('locate').hidden=true;parent.postMessage({pluginMessage:{displayId,mode:'locate',requestId:lastFocus}},'*')};
+el('go').onclick=()=>run('export');el('send').onclick=()=>run('bridge',undefined,true);
+function schedule(){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{if(!el('auto').checked)return;if(busy)pending=true;else run('bridge')},600);
+}
+window.addEventListener('message',async e=>{
+  const msg=e.data && e.data.pluginMessage;
+  if(!msg||msg.displayId!==displayId||!Number.isSafeInteger(msg.seq)||msg.seq<=lastSeq)return;
+  // Desktop forwards from the top Figma frame through two sandbox wrappers.
+  if(!e.isTrusted)return;
+  const desktop=e.source===top && top===parent.parent.parent &&
+    parent.parent!==top && e.origin==='https://www.figma.com';
+  if(e.source!==parent&&!desktop)return;
+  if(channel && (channel.source!==e.source||channel.origin!==e.origin))return;
+  if(!channel){
+    if(typeof msg.selection!=='string'||!msg.selection)return;
+    channel={source:e.source,origin:e.origin}
+  }
+  if(msg.data&&(!job||msg.requestId!==job.requestId))return;
+  lastSeq=msg.seq;
+  if(msg.notice&&lastFocus&&msg.requestId===lastFocus){el('msg').textContent=msg.notice;return}
+  if(msg.selection&&msg.displayId===displayId){el('selection').textContent=msg.selection;ready=true;el('health').textContent=msg.listenFailed?'监听异常':'选区已响应';update();return}
+  if(msg.changed){
+    if(job&&!upload){pending=false;finish();el('msg').textContent='选区变化，本次已取消，未上传'}clearTimeout(timer);pending=false;el('locate').hidden=true;if(!msg.local&&msg.count===1&&el('auto').checked)schedule();return;
+  }
+  if(!job || msg.requestId!==job.requestId || !msg.data || upload)return;
+  const current=job,d=msg.data;
+  if(d.status){stage(d.status);return}
+  try{
+    if(d.error){
+     if(d.path){lastFocus=current.requestId;el('locate').hidden=false}
+     throw Error(d.error+(d.path?'\n'+d.path:''))
+    }
+    if(current.captureId)d.captureId=current.captureId;
+    const blob=new Blob([JSON.stringify(d)],{type:'application/json'});
+    URL.revokeObjectURL(el('save').href);el('save').href=URL.createObjectURL(blob);el('save').hidden=false;
+    if(mode==='bridge'&&current.epoch===epoch&&code){
+      stage('正在发送到本机工作台…');
+      upload=new AbortController();
+      const result=await call('selection',blob,upload.signal);
+      if(job===current)el('msg').textContent='已发送 '+result.name+' · '+result.nodes+' 层。请在工作台核对收稿。';
+    }else el('msg').textContent=d.root.name+' · 可保存设计包';
+  }catch(err){if(job===current)el('msg').textContent=err.message}
+  finally{if(job===current)finish()}
+});
+const displayId=crypto.getRandomValues(new Uint32Array(4)).join('-');
+update();
+for(const delay of [50,350,1200,3000])setTimeout(()=>{
+ if(!ready)parent.postMessage({pluginMessage:{mode:'describe',displayId}},'*')
+},delay);
+setTimeout(()=>{if(!ready&&el('health').textContent==='等待主端')el('health').textContent='主端未响应'},5000);
+</script>

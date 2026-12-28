@@ -18,3 +18,18 @@ const page=read('src/base.html').replace('<!--EDIT_SCRIPT-->',()=>read('src/edit
 <button onclick="this.closest('dialog').close()">取消</button> <button class="primary" id="psdStart">导入工作台</button></dialog>
 <script type="text/plain" id="workerCode">${worker.replace(/<\/script/gi,'<\\/script')}</script><script>${read('src/ui.js')}</script></html>`);
 fs.writeFileSync(dir+'runtime/Workbench.html',page.replace('</html>',()=>'<script>window.p11Reasons='+JSON.stringify(require('./cocos-ui-workbench/block').messages)+';'+read(dir+'automation/interaction.js')+'</script>'+read('src/auto.html')+'</html>'));
+
+// Keep the standalone sender as the single source for both downloads.
+const sender=dir+'figma';
+if(!fs.existsSync(sender))fs.mkdirSync(sender);
+if(!fs.lstatSync(sender).isDirectory())throw Error('Invalid Figma destination');
+for(const file of ['manifest.json','code.js','ui.html']){
+ const src='figma/'+file,dst=sender+'/'+file;
+ if(!fs.lstatSync(src).isFile())throw Error(src);
+ if(fs.existsSync(dst)){
+  const st=fs.lstatSync(dst);
+  if(!st.isFile()||st.nlink!==1)throw Error(dst);
+  fs.unlinkSync(dst);
+ }
+ fs.writeFileSync(dst,fs.readFileSync(src),{flag:'wx'});
+}

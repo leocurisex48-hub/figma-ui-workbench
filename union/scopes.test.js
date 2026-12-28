@@ -34,7 +34,9 @@ test('发送器仅保留必要隐藏层', async () => {
   global.figma = { ui: { postMessage({data}) { if (data?.root || data?.error) out = data } },
     currentPage: { selection: [frame(root)] }, showUI() {}, base64Encode: b => b.toString('base64') }
   require('./figma/code')
-  await figma.ui.onmessage({mode: 'bridge', requestId: 1, captureText: true})
+  const displayId = '1-2-3-4'
+  await figma.ui.onmessage({mode: 'describe', displayId})
+  await figma.ui.onmessage({mode: 'bridge', displayId, requestId: displayId+'-1', captureText: true})
   assert.ok(out?.root, out?.error)
   assert.equal(out.root.children.length, 3)
   assert.equal(plan(out.root)[0].pages.length, 2)

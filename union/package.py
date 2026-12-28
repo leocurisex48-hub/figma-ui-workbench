@@ -1,5 +1,6 @@
 """Run after sh build.sh. Write distribution files outside the source tree."""
 import hashlib
+import json
 from pathlib import Path
 import sys
 import zipfile
@@ -9,8 +10,24 @@ out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 if root == out or root in out.parents:
     raise ValueError('Choose a directory outside union')
-version = '2.4.0-dev.16'
 creator = 'cocos-ui-workbench'
+version = json.loads((root / creator / 'package.json').read_text())['version']
+sender = root / 'figma'
+embedded = root / creator / 'figma'
+for folder in (sender, embedded):
+    if folder.is_symlink() or set(x.name for x in folder.iterdir()) != {'manifest.json', 'code.js', 'ui.html'}:
+        raise ValueError('Unexpected Figma package contents')
+for src in sender.iterdir():
+    dest = embedded / src.name
+    if src.is_symlink() or dest.is_symlink() or src.read_bytes() != dest.read_bytes():
+        raise ValueError('Figma copy differs. Run node build.js before packaging.')
+manifest = json.loads((sender / 'manifest.json').read_text())
+if (manifest['id'], manifest['main'], manifest['ui']) != ('1583062113746140801', 'code.js', 'ui.html'):
+    raise ValueError('Unexpected Figma entry')
+if f'Figma UI Workbench · {version}</b>' not in (sender / 'ui.html').read_text():
+    raise ValueError('Figma and Creator versions differ')
+if not (root / creator / 'runtime/Workbench.html').is_file():
+    raise ValueError('Build the Creator panel first')
 assets = []
 
 def archive(name, entries):
