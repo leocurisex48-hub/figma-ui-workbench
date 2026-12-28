@@ -100,7 +100,7 @@ module.exports={plan,extractText,attachText,applyText,toLabel};
 
 return module.exports})();
 // Figma plugin sandbox. Coordinates are absolute in the source document.
-figma.showUI(__html__, {width:380,height:430});
+
 // Export only the style fields needed for optional approximate labels.
 function captureText(node,b,m,base){
   if(base.textIssue!=='UNSUPPORTED_STYLE'||node.isMask||node.hasMissingFont||
@@ -253,19 +253,26 @@ async function collect(node, warnings, budget) {
   const r=node.absoluteRenderBounds||b;
   return Object.assign(base,{kind:'image',x:r.x,y:r.y,w:r.width,h:r.height});
 }
-let displayId;function describe(){
- const sel=figma.currentPage.selection,n=sel[0]
- figma.ui.postMessage({displayId,selection:sel.length===1?n.name+' · '+n.type+' · '+(n.children||[]).filter(c=>c.visible&&c.type==='FRAME').length+' 个可见子画框':'请选择一个分区、组或画框'})
+let displayId, lastSerial=0, seq=0, listenFailed=false;
+function reply(message){
+ if(displayId) figma.ui.postMessage({...message,displayId,seq:++seq})
 }
-if(typeof figma.on==='function')figma.on('selectionchange',()=>{
-  const local=!!focusChange&&focusChange===figma.currentPage.selection[0]
-  focusChange=null;focusTicket=null
-  describe();activeRequest=null;figma.ui.postMessage({changed:true,local,count:figma.currentPage.selection.length});
-});
+function describe(){
+ try{
+ const sel=figma.currentPage.selection,n=sel[0]
+ reply({selection:sel.length===1?n.name+' · '+n.type+' · '+(n.children||[]).filter(c=>c.visible&&c.type==='FRAME').length+' 个可见子画框':'请选择一个分区、组或画框',listenFailed})
+ }catch{reply({selection:'无法读取选区',listenFailed})}
+}
 let activeRequest;
 figma.ui.onmessage=async request=>{
   const mode=request && request.mode || request;
-  if(mode==="describe"){displayId=request.displayId;describe();return}
+  if(!request||typeof request.displayId!=='string'||!/^([0-9]{1,10}-){3}[0-9]{1,10}$/.test(request.displayId))return;
+  if(mode==="describe"){
+    if(!displayId)displayId=request.displayId;
+    if(displayId===request.displayId)describe();
+    return
+  }
+  if(!displayId||displayId!==request.displayId)return;
   const requestId=request && request.requestId;
   if(mode==='locate'){
     const t=focusTicket
@@ -275,14 +282,19 @@ figma.ui.onmessage=async request=>{
      focusChange=t.node
      t.page.selection=[t.node]
      figma.viewport.scrollAndZoomIntoView([t.node])
-     figma.ui.postMessage({notice:'已定位。修正后请重新选择最外层发送。',requestId})
-    }catch(e){figma.ui.postMessage({notice:'图层或选区已变化，请重新检查。',requestId})}
+     reply({notice:'已定位。修正后请重新选择最外层发送。',requestId})
+    }catch(e){reply({notice:'图层或选区已变化，请重新检查。',requestId})}
     finally{focusTicket=null}
     return
   }
+  if(mode!=='bridge'&&mode!=='export')return;
+  if(typeof requestId!=='string'||!requestId.startsWith(displayId+'-'))return;
+  const serial=Number(requestId.slice(displayId.length+1));
+  if(!Number.isSafeInteger(serial)||serial<=lastSerial||requestId!==displayId+'-'+serial)return;
+  lastSerial=serial;
   focusTicket=null
   activeRequest=requestId;
-  const send=data=>{if(activeRequest===requestId)figma.ui.postMessage({requestId,data})};
+  const send=data=>{if(activeRequest===requestId)reply({requestId,data})};
   try {
     send({status:'正在解析图层…'});
     const selection=figma.currentPage.selection;
@@ -316,8 +328,19 @@ figma.ui.onmessage=async request=>{
     send({status:'正在回传设计包…'});
     send(data);
    }catch(e){
-    const sel=figma.currentPage.selection
-    const path=e.target&&activeRequest===requestId&&sel.length===1?ticket(e.target,sel[0],requestId):''
+    let path=''
+    try{const sel=figma.currentPage.selection
+    if(e.target&&activeRequest===requestId&&sel.length===1)path=ticket(e.target,sel[0],requestId)}catch{}
     send({error:String(e),path})
   }
 };
+try{
+if(typeof figma.on==='function')figma.on('selectionchange',()=>{
+  let selection=[]
+  try{selection=figma.currentPage.selection}catch{}
+  const local=!!focusChange&&focusChange===selection[0]
+  focusChange=null;focusTicket=null
+  describe();activeRequest=null;reply({changed:true,local,count:selection.length});
+});
+}catch{listenFailed=true}
+figma.showUI(__html__, {width:380,height:430});
