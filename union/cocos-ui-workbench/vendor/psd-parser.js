@@ -3,9 +3,9 @@ var __commonJS = (cb, mod) => function __require() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
 };
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/trees.js
+// node_modules/pako/lib/zlib/trees.js
 var require_trees = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/trees.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/trees.js"(exports2, module2) {
     "use strict";
     var Z_FIXED = 4;
     var Z_BINARY = 0;
@@ -641,9 +641,9 @@ var require_trees = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/adler32.js
+// node_modules/pako/lib/zlib/adler32.js
 var require_adler32 = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/adler32.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/adler32.js"(exports2, module2) {
     "use strict";
     var adler32 = (adler, buf, len, pos) => {
       let s1 = adler & 65535 | 0, s2 = adler >>> 16 & 65535 | 0, n = 0;
@@ -663,9 +663,9 @@ var require_adler32 = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/crc32.js
+// node_modules/pako/lib/zlib/crc32.js
 var require_crc32 = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/crc32.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/crc32.js"(exports2, module2) {
     "use strict";
     var makeTable = () => {
       let c, table = [];
@@ -692,9 +692,9 @@ var require_crc32 = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/messages.js
+// node_modules/pako/lib/zlib/messages.js
 var require_messages = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/messages.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/messages.js"(exports2, module2) {
     "use strict";
     module2.exports = {
       2: "need dictionary",
@@ -719,9 +719,9 @@ var require_messages = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/constants.js
+// node_modules/pako/lib/zlib/constants.js
 var require_constants = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/constants.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/constants.js"(exports2, module2) {
     "use strict";
     module2.exports = {
       /* Allowed flush values; see deflate() and inflate() below for details */
@@ -766,9 +766,9 @@ var require_constants = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/deflate.js
+// node_modules/pako/lib/zlib/deflate.js
 var require_deflate = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/deflate.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/deflate.js"(exports2, module2) {
     "use strict";
     var { _tr_init, _tr_stored_block, _tr_flush_block, _tr_tally, _tr_align } = require_trees();
     var adler32 = require_adler32();
@@ -1906,9 +1906,9 @@ var require_deflate = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/utils/common.js
+// node_modules/pako/lib/utils/common.js
 var require_common = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/utils/common.js"(exports2, module2) {
+  "node_modules/pako/lib/utils/common.js"(exports2, module2) {
     "use strict";
     var _has = (obj, key) => {
       return Object.prototype.hasOwnProperty.call(obj, key);
@@ -1947,9 +1947,9 @@ var require_common = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/utils/strings.js
+// node_modules/pako/lib/utils/strings.js
 var require_strings = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/utils/strings.js"(exports2, module2) {
+  "node_modules/pako/lib/utils/strings.js"(exports2, module2) {
     "use strict";
     var STR_APPLY_UIA_OK = true;
     try {
@@ -2076,9 +2076,9 @@ var require_strings = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/zstream.js
+// node_modules/pako/lib/zlib/zstream.js
 var require_zstream = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/zstream.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/zstream.js"(exports2, module2) {
     "use strict";
     function ZStream() {
       this.input = null;
@@ -2098,9 +2098,9 @@ var require_zstream = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/deflate.js
+// node_modules/pako/lib/deflate.js
 var require_deflate2 = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/deflate.js"(exports2, module2) {
+  "node_modules/pako/lib/deflate.js"(exports2, module2) {
     "use strict";
     var zlib_deflate = require_deflate();
     var utils = require_common();
@@ -2259,9 +2259,9 @@ var require_deflate2 = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/inffast.js
+// node_modules/pako/lib/zlib/inffast.js
 var require_inffast = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/inffast.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/inffast.js"(exports2, module2) {
     "use strict";
     var BAD = 16209;
     var TYPE = 16191;
@@ -2487,9 +2487,9 @@ var require_inffast = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/inftrees.js
+// node_modules/pako/lib/zlib/inftrees.js
 var require_inftrees = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/inftrees.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/inftrees.js"(exports2, module2) {
     "use strict";
     var MAXBITS = 15;
     var ENOUGH_LENS = 852;
@@ -2799,9 +2799,9 @@ var require_inftrees = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/inflate.js
+// node_modules/pako/lib/zlib/inflate.js
 var require_inflate = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/inflate.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/inflate.js"(exports2, module2) {
     "use strict";
     var adler32 = require_adler32();
     var crc32 = require_crc32();
@@ -4050,9 +4050,9 @@ var require_inflate = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/gzheader.js
+// node_modules/pako/lib/zlib/gzheader.js
 var require_gzheader = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/zlib/gzheader.js"(exports2, module2) {
+  "node_modules/pako/lib/zlib/gzheader.js"(exports2, module2) {
     "use strict";
     function GZheader() {
       this.text = 0;
@@ -4070,9 +4070,9 @@ var require_gzheader = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/inflate.js
+// node_modules/pako/lib/inflate.js
 var require_inflate2 = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/lib/inflate.js"(exports2, module2) {
+  "node_modules/pako/lib/inflate.js"(exports2, module2) {
     "use strict";
     var zlib_inflate = require_inflate();
     var utils = require_common();
@@ -4245,9 +4245,9 @@ var require_inflate2 = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/pako/index.js
+// node_modules/pako/index.js
 var require_pako = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/pako/index.js"(exports2, module2) {
+  "node_modules/pako/index.js"(exports2, module2) {
     "use strict";
     var { Deflate, deflate, deflateRaw, gzip } = require_deflate2();
     var { Inflate, inflate, inflateRaw, ungzip } = require_inflate2();
@@ -4264,9 +4264,9 @@ var require_pako = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/jpeg.js
+// node_modules/ag-psd/dist/jpeg.js
 var require_jpeg = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/jpeg.js"(exports2) {
+  "node_modules/ag-psd/dist/jpeg.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.decodeJpeg = decodeJpeg;
@@ -5305,9 +5305,9 @@ var require_jpeg = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/helpers.js
+// node_modules/ag-psd/dist/helpers.js
 var require_helpers = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/helpers.js"(exports2) {
+  "node_modules/ag-psd/dist/helpers.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.createImageData = exports2.createCanvas = exports2.MaskParams = exports2.LayerMaskFlags = exports2.ColorSpace = exports2.largeAdditionalInfoKeys = exports2.largeAdditionalInfoKeysObserved = exports2.layerColors = exports2.toBlendMode = exports2.fromBlendMode = exports2.MOCK_HANDLERS = void 0;
@@ -5900,9 +5900,9 @@ var require_helpers = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/base64-js/index.js
+// node_modules/base64-js/index.js
 var require_base64_js = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/base64-js/index.js"(exports2) {
+  "node_modules/base64-js/index.js"(exports2) {
     "use strict";
     exports2.byteLength = byteLength;
     exports2.toByteArray = toByteArray;
@@ -6001,9 +6001,9 @@ var require_base64_js = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/utf8.js
+// node_modules/ag-psd/dist/utf8.js
 var require_utf8 = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/utf8.js"(exports2) {
+  "node_modules/ag-psd/dist/utf8.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.stringLengthInBytes = stringLengthInBytes;
@@ -6170,9 +6170,9 @@ var require_utf8 = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/descriptor.js
+// node_modules/ag-psd/dist/descriptor.js
 var require_descriptor = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/descriptor.js"(exports2) {
+  "node_modules/ag-psd/dist/descriptor.js"(exports2) {
     "use strict";
     var __rest = exports2 && exports2.__rest || function(s, e) {
       var t = {};
@@ -8773,9 +8773,9 @@ var require_descriptor = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/imageResources.js
+// node_modules/ag-psd/dist/imageResources.js
 var require_imageResources = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/imageResources.js"(exports2) {
+  "node_modules/ag-psd/dist/imageResources.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.resourceHandlersMap = exports2.resourceHandlers = void 0;
@@ -10518,9 +10518,9 @@ var require_imageResources = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/psdReader.js
+// node_modules/ag-psd/dist/psdReader.js
 var require_psdReader = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/psdReader.js"(exports2) {
+  "node_modules/ag-psd/dist/psdReader.js"(exports2) {
     "use strict";
     var __rest = exports2 && exports2.__rest || function(s, e) {
       var t = {};
@@ -12262,9 +12262,9 @@ var require_psdReader = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/effectsHelpers.js
+// node_modules/ag-psd/dist/effectsHelpers.js
 var require_effectsHelpers = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/effectsHelpers.js"(exports2) {
+  "node_modules/ag-psd/dist/effectsHelpers.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.readEffects = readEffects;
@@ -12580,9 +12580,9 @@ var require_effectsHelpers = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/engineData.js
+// node_modules/ag-psd/dist/engineData.js
 var require_engineData = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/engineData.js"(exports2) {
+  "node_modules/ag-psd/dist/engineData.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.setProperty = setProperty;
@@ -12930,9 +12930,9 @@ var require_engineData = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/text.js
+// node_modules/ag-psd/dist/text.js
 var require_text = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/text.js"(exports2) {
+  "node_modules/ag-psd/dist/text.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.decodeEngineData = decodeEngineData;
@@ -13683,9 +13683,9 @@ var require_text = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/engineData2.js
+// node_modules/ag-psd/dist/engineData2.js
 var require_engineData2 = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/engineData2.js"(exports2) {
+  "node_modules/ag-psd/dist/engineData2.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.decodeEngineData2 = decodeEngineData2;
@@ -14134,9 +14134,9 @@ var require_engineData2 = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/additionalInfo.js
+// node_modules/ag-psd/dist/additionalInfo.js
 var require_additionalInfo = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/additionalInfo.js"(exports2) {
+  "node_modules/ag-psd/dist/additionalInfo.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.booleanOperations = exports2.infoHandlersMap = exports2.infoHandlers = void 0;
@@ -18279,9 +18279,9 @@ var require_additionalInfo = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/psdWriter.js
+// node_modules/ag-psd/dist/psdWriter.js
 var require_psdWriter = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/psdWriter.js"(exports2) {
+  "node_modules/ag-psd/dist/psdWriter.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.createWriter = createWriter;
@@ -19561,9 +19561,9 @@ var require_psdWriter = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/abr.js
+// node_modules/ag-psd/dist/abr.js
 var require_abr = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/abr.js"(exports2) {
+  "node_modules/ag-psd/dist/abr.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.readAbr = readAbr;
@@ -20049,9 +20049,9 @@ var require_abr = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/csh.js
+// node_modules/ag-psd/dist/csh.js
 var require_csh = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/csh.js"(exports2) {
+  "node_modules/ag-psd/dist/csh.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.readCsh = readCsh;
@@ -20089,9 +20089,9 @@ var require_csh = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/ase.js
+// node_modules/ag-psd/dist/ase.js
 var require_ase = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/ase.js"(exports2) {
+  "node_modules/ag-psd/dist/ase.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.readAse = readAse;
@@ -20178,9 +20178,9 @@ var require_ase = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/psd.js
+// node_modules/ag-psd/dist/psd.js
 var require_psd = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/psd.js"(exports2) {
+  "node_modules/ag-psd/dist/psd.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.Compression = exports2.ChannelID = exports2.LayerCompCapturedInfo = exports2.SectionDividerType = exports2.ColorMode = void 0;
@@ -20229,9 +20229,9 @@ var require_psd = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/index.js
+// node_modules/ag-psd/dist/index.js
 var require_dist = __commonJS({
-  "../../../../../../private/tmp/luke-psd-build/node_modules/ag-psd/dist/index.js"(exports2) {
+  "node_modules/ag-psd/dist/index.js"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -20329,6 +20329,6 @@ var require_dist = __commonJS({
   }
 });
 
-// ../../../../../../private/tmp/luke-psd-build/parser-entry.js
+// parser-entry.js
 exports.readPsd = require_dist().readPsd;
 exports.initializeCanvas=require_dist().initializeCanvas;

@@ -7,7 +7,7 @@ const interaction=require('./interaction')
 const {validate}=require('../core')
 const {writeNew}=require('../importer')
 const crypto=require('crypto')
-const version='2.4.0-dev.16'
+const version='2.4.0-dev.17'
 const hash=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex')
 const walk=n=>[n,...n.children.flatMap(walk)]
 function fill(rgba){

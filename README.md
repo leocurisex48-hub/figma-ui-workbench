@@ -1,4 +1,8 @@
-# Cocos UI Workbench 2.4.0-dev.16
+# Cocos UI Workbench 2.4.0-dev.17
+
+**一次安装，内含 Figma 发送端。** [Creator 扩展 ZIP](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.17/Creator-2.4.0-dev.17.zip) · [完整包 ZIP](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.17/Workbench-2.4.0-dev.17-public.zip) · [SHA256SUMS](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.17/SHA256SUMS)
+
+首次安装后，在 Figma 桌面端选择 **Plugins → Development → Import plugin from manifest…**，打开工程里的 `packages/cocos-ui-workbench/figma/manifest.json`。同路径升级只需关闭再运行该插件。旧登记指向其他位置时先保留原文件，再移除旧的本地登记并导入新路径一次。
 
 ## 安装 Creator 插件
 
@@ -12,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/leocurisex48-hub/figma-ui-workbench
 
 适用 Apple Silicon Mac 和 Creator 2.4.10。脚本校验安装包，遇旧包停止。按[迁移说明](union/MIGRATION.md)核对 Node.js 24.24.0，重开工程后选择 **扩展 → Cocos UI Workbench**。
 
-**手动更新**　更多 → 帮助 → 检查更新。确认后只升级本工程 Creator 插件，保存草稿后重新载入生效。[更新与回退说明](union/MIGRATION.md)
+**手动更新**　更多 → 帮助 → 检查更新。保存草稿并关闭 Figma 工作台插件。确认后升级本工程扩展及内置发送端，重新载入扩展并重新运行发送端生效。[更新与回退说明](union/MIGRATION.md)
 
 ## 下载源码
 
@@ -22,7 +26,7 @@ git clone https://github.com/leocurisex48-hub/figma-ui-workbench.git
 
 在终端进入想存放源码的目录执行，下载后会得到 `figma-ui-workbench/`。仓库根目录不能直接当作 Creator 插件放进 `packages`。
 
-- **Figma** 在桌面端选择 Plugins → Development → Import plugin from manifest，打开 `figma-ui-workbench/union/figma/manifest.json`。
+- **Figma** 发送端已随扩展提供。完成以下构建和复制后，用工程内的清单导入。
 - **Creator 2.4.10** 在 Apple Silicon Mac 上按[迁移说明](union/MIGRATION.md)核对 Node.js 24.24.0，然后在刚才的终端执行：
 
 ```bash
@@ -31,7 +35,7 @@ cd figma-ui-workbench/union && sh build.sh
 
 构建成功后，保存并关闭目标工程，将当前目录中的整个 `cocos-ui-workbench` 文件夹复制到目标工程的 `packages/` 下。已有旧版请先备份移出。重开工程后选择 **扩展 → Cocos UI Workbench**。
 
-**[美术画框与交互命名规范](docs/figma-art-guide.zh-CN.md)** · [迁移与回退](union/MIGRATION.md) · 公开整理版，Creator 2.4.0-dev.16，Figma 2.4.0-dev.15。
+**[美术画框与交互命名规范](docs/figma-art-guide.zh-CN.md)** · [迁移与回退](union/MIGRATION.md) · 公开整理版，Creator 2.4.0-dev.17，Figma 2.4.0-dev.17。
 
 把 Figma 的一个画框或分层 PSD 变成 Cocos Creator 可复用的界面预制体（Prefab）。可以先整理层级、合并静态图片、检查文字和按钮，再写入工程。第一次建议用空工程试做一个弹窗。
 
@@ -49,15 +53,15 @@ cd figma-ui-workbench/union && sh build.sh
 
 ## 下载安装
 
-只装 Creator 可用[首页一行命令](#安装-creator-插件)。已有旧版请先备份并移出。
+安装双端可用[首页一行命令](#安装-creator-插件)。已有旧版请先备份并移出。
 
 **下载双端完整 ZIP**
 
-1. 到 [发布页](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/tag/v2.4.0-dev.16) 的 Assets 下载 **Workbench-2.4.0-dev.16-public.zip**、**MIGRATION.md** 和 **SHA256SUMS**，放在同一个空目录。GitHub 自动提供的 Source code 需要自行构建。
-2. 在该目录打开终端，执行 `shasum -a 256 -c SHA256SUMS`。请同时下载发布页其余附件，所有校验项都应显示 OK。解压后确认能找到 `cocos-ui-workbench/package.json` 和 `figma/manifest.json`。把解压目录放在长期保留的位置。
+1. 从页首选一个 ZIP 和 SHA256SUMS，放在同一个空目录。GitHub 的 Source code 需另行构建。
+2. 完整包执行 `grep '  Workbench-2.4.0-dev.17-public.zip$' SHA256SUMS | shasum -a 256 -c -`，扩展包用 `grep '  Creator-2.4.0-dev.17.zip$' SHA256SUMS | shasum -a 256 -c -`。仅在对应文件显示 OK 后解压。整包顶层 figma 仅用于兼容旧路径。
 3. 按[迁移说明](union/MIGRATION.md)核对 Node 可执行文件。可用 `node -v` 和 `shasum -a 256 "$(command -v node)"` 检查版本和摘要。版本相同也要匹配摘要。若 Creator 找不到它，在启动 Creator 的环境中将 `CUI_NODE` 指向该可执行文件的绝对路径。
-4. **Creator 端**。保存并关闭目标工程，把整个 `cocos-ui-workbench` 复制到该工程的 `packages` 下，缺目录可新建。确认路径为 `工程/packages/cocos-ui-workbench/package.json`。打开工程，从 **扩展 → Cocos UI Workbench** 进入。确认「一键新建」可见，低频操作在「更多」。
-5. **Figma 桌面端**。打开设计文件，在主菜单选 **Plugins → Development → Import plugin from manifest…**（插件 → 开发 → 从清单导入插件），选择解压的 `figma/manifest.json`。再到 Plugins → Development 找到 **Figma UI Workbench · 本地桥接** 并运行。确认「发送当前选区」可见。
+4. **Creator 端**。保存并关闭目标工程，把整个 `cocos-ui-workbench` 复制到该工程的 `packages` 下，缺目录可新建。确认路径为 `工程/packages/cocos-ui-workbench/package.json`。打开工程，从 **扩展 → Cocos UI Workbench** 进入。示例显示「生成 Prefab…」，导入未编辑的 Figma 画框后显示「一键新建」。
+5. **Figma 桌面端**。打开设计文件，在主菜单选 **Plugins → Development → Import plugin from manifest…**（插件 → 开发 → 从清单导入插件），首次选择工程内的 `packages/cocos-ui-workbench/figma/manifest.json`。再到 Plugins → Development 找到 **Figma UI Workbench · 本地桥接** 并运行。确认「发送当前选区」可见。
 
 ## 连接与发送
 
@@ -99,7 +103,7 @@ cd figma-ui-workbench/union && sh build.sh
 ## 更新与回退
 
 
-**更新插件**。保存场景并关闭对应工程，备份旧插件、local 配置、`.fui-sync`、资产和配套 meta。移出旧包，再整目录安装新版，避免混装。请同步更新 Figma 端。关闭插件，备份旧目录，替换原导入位置的完整 figma 目录并重新运行。路径改变时重新导入清单。核对菜单、配对和练习稿后再使用正式工程。
+**更新插件**。先保存草稿、关闭 Figma 工作台插件。手动替换时关闭目标工程，备份旧扩展及项目配置、资产和 meta，移出旧包再完整复制。已登记工程内清单时，重新运行即可。若仍在用外部目录，它不会自动更新，请按页首说明迁移。
 
 **适用范围**　「一键新建」按每组一个新目录输出，不能对新包直接套用旧路径增量。旧版原生输出继续使用原路径及原映射做增量。不要移动原件、删除保护文件或用新建覆盖。
 
@@ -127,11 +131,13 @@ Bot 在 Node 中使用 `require('./cocos-ui-workbench/automation').create({proje
 
 已验证隔离 Creator 2.4.10 命令行构建、网页引擎、隐藏层两态及可见多层样例。面板测试使用真实 HTML 和 Worker，模拟 Creator IPC 宿主。实时 Figma 与桌面 Creator 全流程仍待联验。上面的 Welcome 是练习步骤。
 
-从源码构建请在仓库根目录执行以下命令。验证环境使用 npm 11.21.3。构建只安装锁定依赖并生成面板。分发时取 union 内的 cocos-ui-workbench 与 figma 两个目录，保留包内隐藏的锁文件。
+从源码构建请在仓库根目录执行以下命令。验证环境使用 npm 11.21.3。构建安装锁定依赖、生成面板并将唯一源 `union/figma` 同步到扩展。提交前检查内置三件与源文件一致，打包会拒绝差异。分发时只需整个扩展目录，保留隐藏锁文件。
 
 ```sh
 cd union
 sh build.sh
+node figma.test.js
+node update.test.js
 node test.js
 node --test system.test.js scopes.test.js
 python3 package.py ../../workbench-dist

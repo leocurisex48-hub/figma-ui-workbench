@@ -1996,7 +1996,7 @@ exports.decode=wire=>{
    if(!updateBox.open)updateBox.showModal()
    if(installed){status.textContent=installed;return}
    updates.disabled=true;upgrade.hidden=true;notes.textContent=''
-   status.textContent='运行中 2.4.0-dev.16 · '+(op==='check'?'正在查询官方 GitHub…':'请确认升级，完成前请勿退出工程')
+   status.textContent='运行中 2.4.0-dev.17 · '+(op==='check'?'正在查询官方 GitHub…':'请确认升级，完成前请勿退出工程')
    try{
     const r=await rpc('update',{op,id:ticket})
     ticket=r.id
