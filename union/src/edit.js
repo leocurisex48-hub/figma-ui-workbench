@@ -16,49 +16,7 @@ function paintProjectImage(n,opacity,ctx){
   const img=projectImages.get(key);
   if(img){ctx.save();ctx.globalAlpha=opacity;ctx.drawImage(img,n.x,n.y,n.w,n.h);ctx.restore()}
 }
-function inspectComponents(){
-  const n=selected.n,disabled=selected.locked||picked.size!==1;
-  const type=n.kind==='text'?'text':n.kind==='image'||n.emptySprite||n.projectFrame?'sprite':'node';
-  $('renderer').value=type;
-  $('renderer').disabled=disabled||!!n.mask;
-  $('pickImage').disabled=disabled||!!n.mask||!imageRPC;
-  $('resetImage').disabled=disabled||!n.projectFrame;
-  $('maskComp').checked=!!n.mask;$('maskComp').disabled=disabled||type!=='node';
-  $('blockInput').checked=!!n.blockInput;$('blockInput').disabled=disabled;
-  $('imageInfo').textContent=n.projectPath||(type==='sprite'?(n.png?'设计稿图片':'待绑定图片'):n.mask?'矩形遮罩在 Creator 中生效':'');
-  if(n.projectFrame)$('badge').textContent='Sprite';
-}
-function setRenderer(n,type){
-  delete n.projectFrame;delete n.projectPath;
-  n.emptySprite=type==='sprite'&&!n.png;
-  n.kind=type==='text'?'text':type==='sprite'&&n.png?'image':'group';
-  n.renderOverride=n.kind;
-  if(type==='text'&&n.text==null)Object.assign(n,{text:'文字',size:24,line:30,color:'#333333',align:1,valign:1});
-  return n;
-}
-$('renderer').onchange=e=>change(()=>setRenderer(selected.n,e.target.value));
-$('resetImage').onclick=()=>change(()=>setRenderer(selected.n,'sprite'));
-for(const [id,key] of [['maskComp','mask'],['blockInput','blockInput']]){
-  $(id).onchange=e=>change(()=>{if(root.psdRoot&&key==='mask')selected.n.psdMaskManual=true;selected.n[key]=e.target.checked;return selected.n});
-}
-function setupProjectImages(rpc){
-  imageRPC=rpc;if(selected)inspectComponents();
-  $('pickImage').onclick=async()=>{
-    const n=selected.n;
-    try{
-      const item=await rpc('pickImage');
-      if(!item.uuid)return;
-      const img=await decodeProject(item);
-      if(selected.n!==n||selected.locked||n.mask)return show('节点已改变，请重新选择');
-      change(()=>{
-        setRenderer(n,'node');
-        n.projectFrame=item.uuid;n.projectPath=item.path;
-        projectImages.set(imageKey(n),img);
-        return n;
-      });
-    }catch(e){show(e.message)}
-  };
-}
+function setupProjectImages(rpc){imageRPC=rpc}
 function handles(n){
   return ['nw','n','ne','e','se','s','sw','w'].map(dir=>({
     dir,x:n.x+n.w*(dir.includes('w')?0:dir.includes('e')?1:.5),

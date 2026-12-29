@@ -1,0 +1,213 @@
+body {
+  --p:#4841be;
+  --line:#dce0e9;
+  --ink:#202739;
+  --sub:#535e75;
+  color:var(--ink);
+  background:#f1f3f7;
+  font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  min-width:0;
+}
+small,.muted,footer {color:var(--sub)}
+button,select,input,textarea {border-color:var(--line);border-radius:6px;accent-color:var(--p)}
+button {white-space:nowrap;padding:6px 10px}
+button:enabled:hover {background:#f2f3ff;color:var(--p)}
+button.primary:enabled:hover {background:#3932a6;color:white}
+:focus-visible {outline:2px solid var(--p);outline-offset:-2px}
+.row {gap:6px}
+#compactBar {height:54px;gap:8px;padding:0 14px;overflow:visible;border-color:var(--line)}
+#compactBar i {background:var(--p);border-radius:6px;font-size:16px;padding:5px 7px}
+#compactBar>strong {font-size:15px;letter-spacing:0}
+#compactBar button {height:32px;padding:0 11px;margin:0}
+#compactBar :is(#bridgeBtn,#importPSD) {background:white;color:var(--ink)!important;border:1px solid #cdd3df}
+#compactBar :is(#bridgeBtn,#importPSD):hover {border-color:var(--p);background:#f4f4ff}
+#compactBar #bridgeBtn {margin-left:auto;order:3}
+#compactBar #importPSD {order:4}
+#compactBar #personal {padding-inline:17px;font-weight:600}
+#compactBar #moreTools {border-color:transparent}
+#sourceSummary:not([hidden]) {display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+#compactBar #sourceSummary :is(#sourceKind,#sourceName):not([hidden]) {display:block!important}
+#sourceKind,#badge {font-size:12px;color:var(--p);background:#eeedff;padding:2px 6px;border-radius:4px}
+#sourceName {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#focusReview {background:#fff5df;color:#834409;border-color:#ebcd91}
+#toolbox {top:49px;border-radius:9px}
+#toolbox section {background:white}
+#toolbox button {color:var(--ink);background:white}
+#toolbox strong {color:var(--sub)}
+main {min-height:0;grid-template-columns:clamp(155px,18vw,280px) minmax(0,1fr) clamp(264px,24vw,360px)}
+main>section {background:radial-gradient(#d1d6e1 .85px,transparent 1px) center/16px 16px}
+#sourceStart {display:none}
+body[data-source="empty"] main {grid-template-columns:1fr}
+body[data-source="empty"] main>aside,
+body[data-source="empty"] main>section>:not(#sourceStart),
+body[data-source="empty"] #compactBar :is(#sourceSummary,#bridgeBtn,#personal,#importPSD) {display:none!important}
+body[data-source="empty"] #compactBar #moreTools {margin-left:auto}
+#bar {top:0;left:0;right:0;padding:0 12px;height:36px;background:#f8f9fc;border-bottom:1px solid var(--line)}
+#size {white-space:nowrap}
+#zoom {bottom:12px;gap:3px;padding:4px;border-radius:8px;border:1px solid var(--line);box-shadow:0 2px 6px #1c203010}
+#zoom button {padding:4px 8px}
+#stage {inset:80px 8px 62px}
+main>aside:first-child,#right {padding:12px 10px 0;min-width:0;border-color:var(--line)}
+main h3 {font-size:13px;margin:0 0 9px}
+main h3 small {margin-left:4px}
+#raw button,#tree button {height:29px;padding-block:3px;border-radius:4px}
+#raw button.on,#tree button.on {background:#e7eaff;color:#322a9f;font-weight:600;border-left:3px solid var(--p)}
+#tree button span {color:#596497}
+#stats {white-space:pre-line;overflow-wrap:anywhere;font-size:12px}
+#right #tree {height:31%;max-height:46%;margin:6px 0}
+#right #props {padding:10px 2px 18px 0;scrollbar-gutter:auto}
+#props .row>* {min-width:0}
+#props .row>label {flex:1}
+#props input:not([type=checkbox]),#props select,#newType {min-width:0;padding:5px 6px;height:30px;font-size:13px;border:1px solid #d5dae5;background:white;border-radius:5px}
+#props .row>select {flex:1.3}
+#props .row>input[type=number] {flex:1;width:0}
+#nodeName+div:not([hidden]) {overflow-wrap:anywhere}
+#nodeName+div .row {margin:5px 0}
+#nodeName+div button {color:var(--p);border-color:#bbbde9}
+#layerNote {flex:none;border-radius:5px;margin-bottom:6px;padding:6px 8px;font-size:12px}
+#right #layerNote:not([hidden]) {max-height:88px!important}
+#layerNote button,#designCheck {white-space:normal}
+#right:has(#layerNote:not([hidden])) #tree {height:21%}
+footer {height:32px;padding:0 14px}
+footer .push {white-space:nowrap}
+@media(max-width:1120px) {
+  #compactBar {gap:5px;padding:0 9px}
+  #compactBar button,#compactBar #personal {padding:0 8px}
+  body:not([data-source="empty"]) #compactBar>strong {display:none!important}
+  body[data-source="empty"] #compactBar>strong {display:block!important}
+  #sourceSummary {gap:5px}
+  main>aside:first-child,#right {padding:9px 8px 0}
+}
+#props .row input[type=number]::-webkit-inner-spin-button {appearance:none}
+#props .row input[type=number] {padding-inline:4px;font-variant-numeric:tabular-nums}
+#raw button.on,#tree button.on {border-left:0;box-shadow:inset 3px 0 var(--p)}
+#raw span,#tree button span {width:16px;color:#58638a}
+#raw button,#tree button {padding-right:4px}
+main>aside:first-child .muted {display:none}
+main>aside:first-child {display:flex;flex-direction:column}
+main>aside:first-child hr {width:100%;margin:10px 0}
+#raw {flex:1;min-height:0;max-height:none}
+#stats {margin:5px 0 12px;white-space:normal;overflow-wrap:anywhere}
+#sourceKind {flex:none}
+#sourceStart button>* {pointer-events:none}
+#compactBar #moreTools:focus-visible {outline-offset:-2px}
+body:not([data-source="empty"]) #compactBar>:is(i,strong) {display:none!important}
+
+#stats {white-space:pre-line;line-height:1.75}
+@media(max-width:1020px) {
+  #stats {margin-inline:-3px;letter-spacing:-.35px}
+  /* Keep the first six levels distinct even in the narrow source pane. */
+  #raw button {padding-left:38px!important}
+  #raw button[style*="padding-left: 6px"] {padding-left:2px!important}
+  #raw button[style*="padding-left: 19px"] {padding-left:8px!important}
+  #raw button[style*="padding-left: 32px"] {padding-left:14px!important}
+  #raw button[style*="padding-left: 45px"] {padding-left:20px!important}
+  #raw button[style*="padding-left: 58px"] {padding-left:26px!important}
+  #raw button[style*="padding-left: 71px"] {padding-left:32px!important}
+  #raw button {font-size:12px}
+}
+#compactBar #focusReview {min-width:0;max-width:clamp(132px,20vw,320px);overflow:hidden;text-overflow:ellipsis}
+#compactBar #sourceName {flex:0 1 auto;min-width:42px}
+#compactBar #sourceSummary #focusReview {flex:none}
+#props #nodeName+div small {line-height:1.45}
+#props #nodeName+div label {margin:0}
+#props>label:has(#snapEnabled)+small {display:block;text-wrap:balance;word-break:keep-all}
+#stats {text-wrap:balance;word-break:keep-all}
+
+/* The artboard is the hit target. Keep both entry points equal at every width. */
+body {--p:#4456c4;--line:#d9dfe9;--ink:#1d293e;--sub:#526179}
+body[data-source=empty] main>section {background:#f1f4f9}
+body[data-source=empty] #sourceStart {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;
+  width:min(84vw,940px);height:100%;margin:auto;gap:clamp(16px,2vw,28px);
+  padding-bottom:4vh
+}
+#sourceStart .startHeading {grid-column:1/-1}
+#sourceStart h2 {font-size:21px;letter-spacing:.02em;margin:0 0 5px}
+#sourceStart p {position:static;margin:0;color:var(--sub);font-size:14px}
+#sourceStart button {
+  --accent:#6051c6;--wash:#eeebff;
+  width:100%;height:auto;display:block;text-align:left;padding:0;overflow:hidden;
+  color:var(--ink);border:1px solid #d4dae7;background:white;border-radius:14px;
+  box-shadow:0 3px 7px #20325308,0 10px 30px #20325306
+}
+#sourceStart [data-source-action=psd] {--accent:#1263a1;--wash:#e0effb}
+#sourceStart .board {
+  display:block;width:100%;height:auto;margin:0;background:var(--wash);
+  fill:initial;stroke:none;stroke-width:1
+}
+#sourceStart .actionText {
+  position:relative;display:grid;justify-items:start;gap:5px;padding:clamp(17px,1.8vw,25px);
+  padding-right:46px;font-size:13px;font-weight:400;color:var(--sub)
+}
+#sourceStart .actionText b {color:var(--ink);font-size:clamp(16px,1.35vw,19px);font-weight:600}
+#sourceStart .actionText::after {
+  content:"";position:absolute;right:25px;top:calc(50% - 5px);
+  width:9px;height:9px;border:solid var(--accent);border-width:2px 2px 0 0;transform:rotate(45deg)
+}
+#sourceStart button:hover {background:white;border-color:var(--accent);box-shadow:0 6px 20px #283f6a17}
+#sourceStart button:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+#sourceStart button:hover b {color:var(--accent)}
+#compactBar {background:#fff;box-shadow:0 1px 4px #22324a08;z-index:5}
+body[data-source=empty] #compactBar>i {display:none}
+body[data-source=empty] #compactBar>strong {display:flex!important;align-items:center;gap:9px;font-size:15px}
+body[data-source=empty] #compactBar>strong::before {
+  content:"";width:27px;height:27px;border-radius:7px;background:#4659c5 center/21px no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5'/%3E%3C/svg%3E")
+}
+body[data-source=psd] #sourceKind {color:#83ddff;background:#102f57}
+body[data-source=figma] #sourceKind {color:#fff;background:#423379}
+#sourceKind {padding:3px 8px;font-weight:600}
+#compactBar :is(#bridgeBtn,#importPSD) {border-color:transparent;background:#f1f4f9}
+#compactBar #bridgeBtn::before,#compactBar #importPSD::before {
+  content:"";display:inline-block;width:7px;height:7px;vertical-align:2px;margin-right:6px;
+  border-radius:2px;background:#7862ce
+}
+#compactBar #importPSD::before {background:#16699f}
+#compactBar #personal {background:var(--p);border:none;color:white}
+#compactBar #personal:hover {background:#3545a9}
+main>section {background:#e6eaf1}
+#bar {background:#f1f4f9;color:#37445a}
+#bar b {font-weight:500}
+#compareRow {top:40px}
+#compareRow button,#zoom button,#layerReview button {border-color:transparent;background:#f0f3f8;color:#384966}
+#compareRow button:hover,#zoom button:hover,#layerReview button:hover {color:var(--p);background:#e1e6ff}
+#zoom button {background:transparent}
+#zoom {box-shadow:0 2px 8px #26334a12}
+main>aside:first-child {background:#f9fafd}
+main h3,#props>.row:first-child {font-weight:600;letter-spacing:.02em}
+#raw button,#tree button {height:28px;font-weight:400;border-radius:5px;color:#344057}
+#raw button.on,#tree button.on {background:#dfe7ff;color:#253e9f;box-shadow:none;font-weight:600}
+#tree button span:first-child,#raw button span:first-child {font:600 12px/1.4 Arial,sans-serif;text-align:center;margin-right:3px;color:#607292}
+#tree button.on span,#raw button.on span {color:#314cb0}
+#tree button span:not(:first-child) {width:18px;font-size:12px;color:#52668c}
+#tree button span[title="锁定"],#tree button span[title="隐藏节点，导出时保留"] {font-size:0}
+#tree button span[title="锁定"]::before,#tree button span[title="隐藏节点，导出时保留"]::before {
+  content:"";display:block;width:16px;height:18px;background:center/15px no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 20 20' fill='none' stroke='%23596a86' stroke-width='1.5'%3E%3Cpath d='M1 10Q10-2 19 10Q10 22 1 10Z'/%3E%3Ccircle cx='10' cy='10' r='2.5'/%3E%3C/svg%3E")
+}
+#tree button span[title="锁定"]::before {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 20 20' fill='none' stroke='%23596a86' stroke-width='1.5'%3E%3Crect x='4' y='9' width='12' height='9' rx='2'/%3E%3Cpath d='M7 9V6a4 4 0 0 1 8 0M10 12v3'/%3E%3C/svg%3E")
+}
+#right #newType,#findNode,#props input:not([type=checkbox]),#props select,#props textarea {
+  background:#f5f7fa;border:1px solid #dfe4ed;border-radius:5px;color:#243047
+}
+#right #newType {margin-top:5px}
+#props input:focus,#props select:focus {background:white}
+#props #badge {background:#eef2fb;color:#40547b}
+#props #nodeName+div small {font-size:12px;line-height:1.4;color:#475874}
+#props #nodeName+div [data-scroll-summary] {
+  padding:6px 8px;color:#264c72;background:#edf5ff;border-radius:5px;
+  overflow-wrap:anywhere;white-space:pre-wrap;font-variant-numeric:tabular-nums
+}
+#props #nodeName+div [data-scroll-summary][data-state=warning] {background:#fff2db;color:#804007}
+#right:has([data-scroll-summary]):has(#nodeName+div:not([hidden])) #tree {height:24%}
+#props #nodeName+div button {color:#3046b2;background:#f1f4ff;border-color:#ccd5ff;padding:5px 10px}
+footer {background:#f9fafd}
+@media(max-width:900px) {
+  #compactBar button,#compactBar #personal {padding-inline:7px}
+  #sourceStart .actionText span {font-size:12px}
+  #props #nodeName+div .row {margin:4px 0}
+  #right #tree {height:29%}
+  #right:has([data-scroll-summary]):has(#nodeName+div:not([hidden])) #tree {height:21%}
+}

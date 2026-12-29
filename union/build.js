@@ -1,7 +1,9 @@
 const fs=require('fs'),read=p=>fs.readFileSync(p,'utf8'),dir='cocos-ui-workbench/';
 const psd=read(dir+'psd.js')+'\n';
 const worker=psd+'var exports={};\n'+read(dir+'vendor/psd-parser.js')+'\n'+read('src/worker.js');
-const page=read('src/base.html').replace('/* PSD */',()=>psd).replace('<!--EDIT_SCRIPT-->',()=>read('src/edit.js')+'\n'+read('src/compare.js')).replaceAll('Figma UI Workbench','Cocos UI Workbench')
+const scopeSource=read(dir+'automation/scope-plan.js')
+const scopeScript=JSON.stringify(read(dir+'automation/scopes.txt'))
+const page=read('src/base.html').replace('/* PSD */',()=>psd+"const scopePlan=(()=>{const module={};"+scopeSource+";return module.exports})(),scopeScript="+scopeScript+";\nconst listStyle=(()=>{const module={};"+read(dir+'automation/style.js')+";return module.exports})()\n").replace('<!--EDIT_SCRIPT-->',()=>read('src/edit.js')+'\n'+read('src/compare.js')).replaceAll('Figma UI Workbench','Cocos UI Workbench')
 .replace('节点映射 · 0.9','节点映射 · 1.3')
 .replace('<button id="fromLink">','<button id="importPSD" class="primary">导入 PSD</button><input hidden id="psdFile" type="file" accept=".psd"><button id="fromLink">')
 .replace('async function openPack(f){','async function openPack(f){if(f&&/\\.psd$/i.test(f.name))return choosePSD(f);')
@@ -18,7 +20,7 @@ const page=read('src/base.html').replace('/* PSD */',()=>psd).replace('<!--EDIT_
 <p>仅本机处理 RGB 8 位分层文件。复杂效果请先在 Photoshop 栅格化。导入会替换当前草稿。</p>
 <button onclick="this.closest('dialog').close()">取消</button> <button class="primary" id="psdStart">导入工作台</button></dialog>
 <script type="text/plain" id="workerCode">${worker.replace(/<\/script/gi,'<\\/script')}</script><script>${read('src/ui.js')}</script></html>`);
-fs.writeFileSync(dir+'runtime/Workbench.html',page.replace('</html>',()=>'<script>window.p11Reasons='+JSON.stringify(require('./cocos-ui-workbench/block').messages)+';'+read(dir+'automation/interaction.js')+'</script>'+read('src/auto.html')+'</html>'));
+fs.writeFileSync(dir+'runtime/Workbench.html',page.replace('</html>',()=>'<script>window.p11Reasons='+JSON.stringify(require('./cocos-ui-workbench/block').messages)+';'+read(dir+'automation/interaction.js')+'</script>'+read('src/auto.html')+'<style>'+read('src/visual.css')+'</style><script>'+read('src/visual.js')+'</script></html>'));
 
 // Keep the standalone sender as the single source for both downloads.
 const sender=dir+'figma';
