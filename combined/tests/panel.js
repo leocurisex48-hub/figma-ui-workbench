@@ -61,14 +61,31 @@ const test=async function(){
     check(obj.some(o=>o.__type__==='cc.Label'&&o._string==='文字'&&o['_N$horizontalAlign']===2),'new Label');
     console.log('inspector passed');
     select(layers[0]);createChild('Node');dim('w',160);dim('h',80);
-    $('maskComp').click();$('blockInput').click();
-    check(selected.n.mask&&$('renderer').disabled,'mask exclusive');
+    check(!document.querySelector('#components,#maskComp,#blockInput,#renderer,#pickImage,#resetImage,#imageInfo,#btn'),'removed component controls');
     createChild('Sprite');dim('w',50);dim('h',40);
-    await $('pickImage').onclick();
-    check(selected.n.projectFrame==='proj-test','project picker');
+    // The picker remains an adapter API. Older design packs retain these fields.
+    const pic=await imageRPC('pickImage');
+    check(pic.uuid==='proj-test'&&pic.path==='assets/fixture.png','project picker');
+    const legacy=cloneTree(root),boxNode=legacy.children.at(-1),sprite=boxNode.children[0];
+    Object.assign(boxNode,{mask:true,blockInput:true});
+    Object.assign(sprite,{emptySprite:false,projectFrame:pic.uuid,projectPath:pic.path});
+    await load(JSON.parse(JSON.stringify({version:1,root:legacy,original})));
+    select(layers.find(e=>e.n===root.children.at(-1).children[0]));
+    await wait(()=>projectImages.get(imageKey(selected.n))?.naturalWidth);
+    check(selected.n.projectFrame==='proj-test'&&selected.parent.n.mask&&selected.parent.n.blockInput,'legacy component import');
+    const invalid=cloneTree(selected.parent.n);invalid.emptySprite=true;
+    let rejected=false;
+    try{validate({version:1,root:invalid})}catch(e){rejected=e.message.includes('Mask')}
+    check(rejected,'mask exclusive');
     const packed=JSON.parse(new TextDecoder().decode(pack(root,'Bound')['Bound/Bound.prefab']));
     check(packed.some(o=>o._spriteFrame?.__uuid__==='proj-test')&&packed.some(o=>o.__type__==='cc.Mask')&&packed.some(o=>o.__type__==='cc.BlockInputEvents'),'component export');
-    set('renderer','text');check(selected.n.kind==='text'&&!selected.n.projectFrame,'switch renderer');
+    // Replay an old text override through the real recipe and undo paths.
+    const textTree=cloneTree(root),textNode=textTree.children.at(-1).children[0];
+    delete textNode.projectFrame;delete textNode.projectPath;
+    Object.assign(textNode,{renderOverride:'text',text:'文字',size:24,line:30,color:'#333333'});
+    const textRule=Recipes.capture(original,textTree);
+    change(()=>{root=Recipes.restore(textRule,original,[],()=>{});return root.children.at(-1).children[0]});
+    check(selected.n.kind==='text'&&!selected.n.projectFrame,'switch renderer');
     $('undo').click();check(selected.n.projectFrame==='proj-test','restore frame');
     const r=canvas.getBoundingClientRect();
     check(r.width>0&&r.height>0,'stage size');
