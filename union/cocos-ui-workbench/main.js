@@ -107,6 +107,7 @@ module.exports={
         return require('./project-image').read(base,path.relative(base,pick.filePaths[0]).split(path.sep).join('/'));
       });
     },
+    psdMargin(event,args){reply(event,()=>({type:require('./margin')(project(),args.source)}))},
     getImage(event,{path:relative,uuid}){
       reply(event,()=>require('./project-image').read(project(),relative,uuid));
     },

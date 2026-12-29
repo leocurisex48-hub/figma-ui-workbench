@@ -48,10 +48,7 @@ function materialize(snapshot,p){
  validate({version:1,root})
  return root
 }
-function classId(id){
- const h=id.replaceAll('-',''),alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
- return h.slice(0,5)+Array.from({length:18},(_,i)=>alphabet[Number((BigInt('0x'+h.slice(5))>>BigInt(102-i*6))&63n)]).join('')
-}
+const {classId}=require('../../../psd')
 function serialize(root,p,name){
  const files=pack(root,name),prefab=name+'/'+name+'.prefab'
  const a=JSON.parse(Buffer.from(files[prefab])),ref=i=>({__id__:i})

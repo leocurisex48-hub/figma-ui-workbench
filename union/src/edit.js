@@ -39,7 +39,7 @@ function setRenderer(n,type){
 $('renderer').onchange=e=>change(()=>setRenderer(selected.n,e.target.value));
 $('resetImage').onclick=()=>change(()=>setRenderer(selected.n,'sprite'));
 for(const [id,key] of [['maskComp','mask'],['blockInput','blockInput']]){
-  $(id).onchange=e=>change(()=>{selected.n[key]=e.target.checked;return selected.n});
+  $(id).onchange=e=>change(()=>{if(root.psdRoot&&key==='mask')selected.n.psdMaskManual=true;selected.n[key]=e.target.checked;return selected.n});
 }
 function setupProjectImages(rpc){
   imageRPC=rpc;if(selected)inspectComponents();
@@ -116,7 +116,7 @@ canvas.onpointerdown=event=>{
   const p=pointerPoint(event),handle=handleAt(p);
   function inside(n){return n.x<=p.x&&p.x<=n.x+n.w&&n.y<=p.y&&p.y<=n.y+n.h}
   function visible(row){
-    for(let parent=row.parent;parent;parent=parent.parent)if(parent.n.mask&&!inside(parent.n))return false;
+    for(let parent=row.parent;parent;parent=parent.parent)if((parent.n.mask||root.psdRoot&&!parent.n.psdReview&&PSD.role(parent.n)==='scroll')&&!inside(parent.n))return false;
     return !row.hidden&&!row.inactive&&!row.locked&&inside(row.n);
   }
   if(!handle){

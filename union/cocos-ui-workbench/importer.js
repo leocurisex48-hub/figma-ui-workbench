@@ -118,7 +118,7 @@ function writeNew(project,folder,name,snapshot,revision,fillPng,mode='new',token
   const files=pack(root,name,(n,r)=>{
     if(!links.has(r.name))links.set(r.name,{...r,ids:[]});
     links.get(r.name).ids.push(n.fid||null);
-  });
+  },n=>require('./margin')(base,n.psdPath||n.name));
   if(decorate)decorate(root,files,name);
   if(organized&&mode==='new'){
     const map=sync.record(root,files,name,links)

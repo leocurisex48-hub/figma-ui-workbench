@@ -21,8 +21,8 @@ document.getElementById('kitGo').onclick=async function(){
 </script>
 <dialog id="p08"  style="width:85vw;height:80vh;padding:20px;border:0;border-radius:16px">
 <h2>功能层级与静态合图</h2>
-<details><summary>内置规则已启用 · 2.4.0-dev.17（展开查看）</summary>
-<p>无需文件或 AI。一键新建保留已规范背包、提示、列表、双态页签路径并补对应组件。结果弹窗按奖励、标题、确认、数量、特效和同组动作识别。RewardItem / SelectedBouquet → selectedBouquet，FooterActions / ActionRow / btns → btns，文字 lb_*，按钮 btnContinue / btnWarehouse。大、小窗和各自双页签可选空白骨架。</p>
+<details><summary>内置规则已启用 · 2.4.0-dev.18（展开查看）</summary>
+<p>无需文件或 AI。一键生成保留已规范背包、提示、列表、双态页签路径并补对应组件。结果弹窗按奖励、标题、确认、数量、特效和同组动作识别。RewardItem / SelectedBouquet → selectedBouquet，FooterActions / ActionRow / btns → btns，文字 lb_*，按钮 btnContinue / btnWarehouse。大、小窗和各自双页签可选空白骨架。</p>
 <p>合成成功 + 已放入仓库 + 左继续合成、右查看仓库，结构和底图匹配才套用双态，默认左白右黄。普通双色保留按钮。仅合并连续静态装饰，保护文字、交互、绑定及指定子树。Label 字体效果近似，冲突请比较。显式配置优先，tabs:false 禁用。</p></details>
 <button id="p08remember">记住通用补充</button><button id="p08reset">恢复内置</button><span id="p08note"></span>
 <label>可选补充 JSON <input id="p08file" type="file" accept=".json"></label>
@@ -40,7 +40,7 @@ document.getElementById('kitGo').onclick=async function(){
 {
  const el=id=>document.getElementById('p08'+id)
  let token
- function invalidate(){token=null;el('generate').disabled=true;for(const id of ['before','after','map','groups'])el(id).textContent='';el('status').textContent='请重新比较层级或一键新建'}
+ function invalidate(){token=null;el('generate').disabled=true;for(const id of ['before','after','map','groups'])el(id).textContent='';el('status').textContent='请重新比较层级或一键生成'}
  let revision=0
  el('').oninput=()=>{revision++;invalidate()}
  async function prefs(value){

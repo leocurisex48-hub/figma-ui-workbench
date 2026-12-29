@@ -79,7 +79,7 @@ async function convert(file,opt){
         if(c)n.children.push(c);
       }
       const a=layer.artboard?.rect;
-      if(a)Object.assign(n,{x:a.left,y:a.top,w:a.right-a.left,h:a.bottom-a.top});
+      if(a)Object.assign(n,{psdBoard:true,x:a.left,y:a.top,w:a.right-a.left,h:a.bottom-a.top});
       else if(n.children.length){
         const cs=n.children;
         n.x=Math.min(...cs.map(c=>c.x));n.y=Math.min(...cs.map(c=>c.y));
@@ -99,6 +99,7 @@ async function convert(file,opt){
       readEffects(layer,n,psd,warnings);
       if(m[1]||m[2]||t.styleRuns?.length>1)warnings.push(label+' · 文字采用首段样式，请核对变换和换行');
     }else{
+      if(layer.text&&opt.raster)n.psdRaster=true;
       const data=await png(layer,n,opt.trim);
       if(n.transparentSource)warnings.push(label+' · 源图透明，禁止增量覆盖')
       if(data){
@@ -114,6 +115,7 @@ async function convert(file,opt){
   const root={kind:'group',name,x:0,y:0,w:psd.width,h:psd.height,children:[]};
   for(const layer of psd.children||[])root.children.push(await visit(layer,1));
   if(!root.children.length)throw Error('没有可编辑图层，请使用分层 PSD');
+  PSD.init(root,warnings,opt,psd.imageResources?.gridAndGuidesInformation?.guides);
   if(stable){root.fid='psd:root';root.designSource='psd:'+name}
   else warnings.push('图层 ID 不完整，已禁用改稿同步，请另存新预制体');
   let composite;

@@ -1,4 +1,5 @@
 'use strict';
+const PSD=require('./psd');
 const encoder={encode:text=>Buffer.from(text,'utf8')};
 const uuid=()=>require('crypto').randomBytes(16).toString('hex').replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/, '$1-$2-4$3-8$4-$5');
 function safeName(s){
@@ -29,7 +30,9 @@ function validate(data){
   visit(data.root,0);
   return data.root;
 }
-function pack(root,output,onSprite){
+function pack(root,output,onSprite,margin){
+  const plan=root.psdRoot&&PSD.compile(root,margin);
+  if(plan)root=plan.root;
   const folder=safeName(output), files={}, images=new Map(), objects=[];
   const ref=i=>({__id__:i}), asset=id=>({__uuid__:id});
   const add=o=>ref(objects.push(o)-1);
@@ -67,7 +70,7 @@ function pack(root,output,onSprite){
       _contentSize:{__type__:'cc.Size',width:n.w,height:n.h},_anchorPoint:{__type__:'cc.Vec2',x:ax(n),y:ay(n)},
       _trs:{__type__:'TypedArray',ctor:'Float64Array',array:[x,y,0,0,0,0,1,1,1,1]},
       _eulerAngles:{__type__:'cc.Vec3',x:0,y:0,z:0},_skewX:0,_skewY:0,_is3DNode:false,_groupIndex:0,groupIndex:0,_id:''};
-    const id=add(node);
+    const id=add(node);if(plan)plan.refs.set(n,id);
     function component(type,fields){
       node._components.push(add({__type__:'cc.'+type,_name:'',_objFlags:0,node:id,_enabled:true,_id:'',...fields}));
     }
@@ -90,6 +93,7 @@ function pack(root,output,onSprite){
     return id;
   }
   visit(root,null,null);
+  if(plan)plan.bind(objects,add,PSD.scripts(write,uuid,encoder));
   write(folder+'.prefab',objects);
   write(folder+'.prefab.meta',{ver:'1.3.2',uuid:uuid(),importer:'prefab',optimizationPolicy:0,asyncLoadAssets:false,readonly:false,subMetas:{}});
   return files;

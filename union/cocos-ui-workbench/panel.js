@@ -11,7 +11,7 @@ Editor.Panel.extend({
     this.port=channel.port1;
     this.port.onmessage=({data})=>{
       const {id,action,args}=data;
-      if(!["update",'draft','localRules','p09','init','pickImage','getImage','mapping','choose','write','preview'].includes(action))return;
+      if(!["update",'draft','localRules','p09','init','pickImage','getImage','psdMargin','mapping','choose','write','preview'].includes(action))return;
       Editor.Ipc.sendToMain('cocos-ui-workbench:'+action,args,async(err,result)=>{
         if(!err&&action==='p09'&&args.op==='generate'&&result&&result.ok&&!result.organized&&result.url&&result.url.includes('/prefab/dialog/')){
           try{result.verified=await require('./refresh')(Editor.assetdb,Editor.Project&&Editor.Project.path||Editor.projectPath,result.url);result.warning=''}

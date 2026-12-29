@@ -141,6 +141,7 @@ header,footer,nav{flex-shrink:0}
 <div class="row"><button class="push" id="closeLink">取消</button><button class="primary" id="readLink">读取链接</button></div></dialog>
 <dialog id="help"><h3>从 Figma 到 Creator</h3><p>本地桥接：运行 Start-Bridge.cmd，用窗口配对码连接 Figma 开发插件与工作台。插件发送后，在工作台点「本地桥接」导入。完成编辑后可发送优化稿供 Creator 插件读取。无需个人令牌。</p><p>1. 点击「导入 Figma 链接」，粘贴网页端文件或选区链接并输入只读令牌。也可以在 Figma 桌面端的插件开发菜单导入 figma/manifest.json。选中一个画框，运行插件并保存设计包。</p><p>2. 链接导入完成后，或打开 .fui.json 后，点击画布或图层修改名称、文字和按钮。复杂图层会合并成 PNG。选择保存设计包可保留修改。</p><p>3. 右侧可拖拽排序或改变父层。按 Ctrl 或 Shift 多选连续静态图合并切图。智能优化先列候选，确认后才移除容器。左侧原稿只读。用「层级练习」试操作，请先保存当前编辑。</p><p>4. 导出 ZIP，解压后把整个目录放入测试工程的 assets，保留所有 .meta。待资源导入后将 Prefab 拖入 Canvas。按钮回调需自行绑定。</p><button onclick="this.parentElement.close()">知道了</button></dialog>
 <script>'use strict';
+/* PSD */
 const encoder=new TextEncoder();
 const uuid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),(v,i)=>([4,6,8,10].includes(i)?'-':'')+(i===6?v&15|64:i===8?v&63|128:v).toString(16).padStart(2,'0')).join('');
 function validOutput(v){
@@ -186,7 +187,9 @@ function validate(data){
   visit(data.root,0);
   return data.root;
 }
-function pack(root,output,onSprite){
+function pack(root,output,onSprite,margin){
+  const plan=root.psdRoot&&PSD.compile(root,margin);
+  if(plan)root=plan.root;
   const folder=safeName(output), files={}, images=new Map(), objects=[];
   const ref=i=>({__id__:i}), asset=id=>({__uuid__:id});
   const add=o=>ref(objects.push(o)-1);
@@ -224,7 +227,7 @@ function pack(root,output,onSprite){
       _contentSize:{__type__:'cc.Size',width:n.w,height:n.h},_anchorPoint:{__type__:'cc.Vec2',x:ax(n),y:ay(n)},
       _trs:{__type__:'TypedArray',ctor:'Float64Array',array:[x,y,0,0,0,0,1,1,1,1]},
       _eulerAngles:{__type__:'cc.Vec3',x:0,y:0,z:0},_skewX:0,_skewY:0,_is3DNode:false,_groupIndex:0,groupIndex:0,_id:''};
-    const id=add(node);
+    const id=add(node);if(plan)plan.refs.set(n,id);
     function component(type,fields){
       node._components.push(add({__type__:'cc.'+type,_name:'',_objFlags:0,node:id,_enabled:true,_id:'',...fields}));
     }
@@ -247,6 +250,7 @@ function pack(root,output,onSprite){
     return id;
   }
   visit(root,null,null);
+  if(plan)plan.bind(objects,add,PSD.scripts(write,uuid,encoder));
   write(folder+'.prefab',objects);
   write(folder+'.prefab.meta',{ver:'1.3.2',uuid:uuid(),importer:'prefab',optimizationPolicy:0,asyncLoadAssets:false,readonly:false,subMetas:{}});
   return files;
@@ -710,6 +714,7 @@ function select(e,event){
   refresh();
 }
 function refresh(){
+  if(window.psdProps&&selected)window.psdProps(selected.n);
   const tree=$('tree');
   const reuse=tree.childElementCount===layers.length&&layers.every((e,i)=>e.row===tree.children[i]);
   if(!reuse)tree.replaceChildren();
@@ -751,13 +756,19 @@ function draw(){
     paintLayer(e,ctx);
   }
   comparePaint();
+  const focus=selected?.n;
+  if(!Number($('mixPSD').value)&&root.psdRoot&&focus&&(focus.psdGuided||focus.psdReview||focus.psdManual)&&['scroll','content'].includes(PSD.role(focus))){
+    ctx.save();ctx.strokeStyle=focus.psdReview?'#ff9428':'#00a0cb';
+    ctx.lineWidth=1.5/scale;ctx.setLineDash([5/scale,3/scale]);
+    ctx.strokeRect(focus.x,focus.y,focus.w,focus.h);ctx.restore();
+  }
 }
 function paintLayer(e,ctx,solo=false){
     const n=e.n;
     ctx.save();
     for(let parent=solo?null:e.parent;parent;parent=parent.parent){
       const m=parent.n;
-      if(m.mask){ctx.beginPath();ctx.rect(m.x,m.y,m.w,m.h);ctx.clip()}
+      if(m.mask||root.psdRoot&&!m.psdReview&&PSD.role(m)==='scroll'){ctx.beginPath();ctx.rect(m.x,m.y,m.w,m.h);ctx.clip()}
     }
     if(e.img)ctx.drawImage(e.img,n.x,n.y,n.w,n.h);
     if(n.projectFrame)paintProjectImage(n,e.opacity,ctx);
@@ -777,10 +788,19 @@ function paintLayer(e,ctx,solo=false){
 
 }
 <!--EDIT_SCRIPT-->
-$('nodeName').oninput=e=>{selected.n.name=e.target.value;refresh()};
+$('nodeName').oninput=e=>{
+  const n=selected.n,old=PSD.role(n)
+  n.name=e.target.value
+  if(root.psdRoot){
+    const role=PSD.role(n)
+    if(!n.psdButtonManual&&(old==='btn'||role==='btn'))n.button=$('btn').checked=role==='btn'
+    if(!n.psdMaskManual&&n.kind==='group'&&(old==='mask'||role==='mask'))n.mask=role==='mask'
+  }
+  refresh()
+};
 $('copy').oninput=e=>{selected.n.text=e.target.value;draw()};
 $('font').onchange=e=>{const n=selected.n;n.size=Math.min(512,Math.max(1,+e.target.value));e.target.value=n.size;n.line=n.size*1.25;$('labelLine').value=n.line;draw()};
-$('btn').onchange=e=>{selected.n.button=e.target.checked;refresh()};
+$('btn').onchange=e=>{if(root.psdRoot)selected.n.psdButtonManual=true;selected.n.button=e.target.checked;refresh()};
 $('omit').onchange=e=>{selected.n.skip=e.target.checked;refresh()};
 $('minus').onclick=()=>{pixelMode=false;zoom=Math.max(.25,zoom/1.2);draw()};
 $('plus').onclick=()=>{pixelMode=false;zoom=Math.min(3,zoom*1.2);draw()};
@@ -805,11 +825,13 @@ $('savePack').onclick=()=>{
   const a=document.createElement('a');a.download=output+'.fui.json';a.href=URL.createObjectURL(blob);a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);show('已生成可编辑的设计包');
 };
-$('exportBtn').onclick=()=>{
+$('exportBtn').onclick=async()=>{
   try{
     if(layers.some(e=>!e.hidden&&e.n.projectFrame)&&!confirm('ZIP 中的项目图片引用原 UUID，仅适用于当前项目。继续导出？'))return;
     const out=safeName($('output').value);
-    const files=pack(root,out);
+    const margin=root.psdRoot&&root.children.find(c=>!c.skip&&PSD.role(c)==='margin');
+    const type=margin&&window.p09rpc&&(await window.p09rpc('psdMargin',{source:margin.psdPath||margin.name})).type;
+    const files=pack(root,out,null,()=>type);
     const a=document.createElement('a');a.download=out+'.zip';a.href=URL.createObjectURL(zip(files));a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);show('已生成 '+out+'.zip · '+Object.keys(files).length+' 个文件');
   }catch(e){show('导出失败 · '+e.message)}
@@ -1786,9 +1808,10 @@ exports.decode=wire=>{
   exportButton.insertAdjacentHTML('beforebegin','<button id="zip">ZIP</button><button id="previewLast">预览</button>');
   $('zip').onclick=exportButton.onclick;
   exportButton.textContent='生成 Prefab';
-  exportButton.insertAdjacentHTML('beforebegin','<button id="personal" title="系统父框包含主界面内放列表卡片，另放详情即可一次生成。新建不覆盖。手动调整请用生成 Prefab">一键新建</button><button id="aidraft" title="仅未编辑的系统新建并写入 assets。按住 Shift 点击仅取草稿，不写工程">AI 新建并生成脚本草稿</button><dialog id="review" style="width:min(650px,86vw);max-height:80vh;overflow:auto"><button hidden id="saveDraft">下载待审 TS</button><button onclick="this.parentNode.close()">关闭</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></dialog>');
+  exportButton.insertAdjacentHTML('beforebegin','<button id="personal" title="系统父框包含主界面内放列表卡片，另放详情即可一次生成。新建不覆盖。手动调整请用生成 Prefab">一键生成</button><button id="aidraft" title="仅未编辑的系统新建并写入 assets。按住 Shift 点击仅取草稿，不写工程">AI 新建并生成脚本草稿</button><dialog id="review" style="width:min(650px,86vw);max-height:80vh;overflow:auto"><button hidden id="saveDraft">下载待审 TS</button><button onclick="this.parentNode.close()">关闭</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></dialog>');
   const review=text=>{$('review').querySelector('.layerIssues')?.remove();$('layerNote').hidden=true;$('saveDraft').hidden=true;const d=$('review');d.querySelector('pre').textContent=text;if(!d.open)d.showModal()}
   $('aidraft').onclick=async e=>{
+   if(root?.psdRoot)return review('PSD 仅使用本地规则')
    if(!e.shiftKey)return createPersonal(true)
    if(!root)return review('请先打开设计包')
    $('aidraft').disabled=true
@@ -1802,7 +1825,7 @@ exports.decode=wire=>{
    if($('personal').disabled||$('aidraft').disabled)return
    if(ai&&(!root||window.nativeOnly()||!/(系统|System)$/i.test(root.name.trim())))return review('AI 新建仅支持未编辑的系统父框。按住 Shift 点击 AI 只取草稿，不写工程。')
    if(!root)return $('kitDialog').showModal()
-   if(window.nativeOnly())return exportButton.click()
+   if(window.nativeOnly()&&!root.psdRoot)return exportButton.click()
    const raw=$('output').value.trim()
    if(/[\\/:<>|?*"\x00-\x1f]|\.\./.test(raw))return review('文件名不能包含路径或特殊字符。请清空右侧导出设置中的 Prefab 文件名使用默认名。')
    const name=validOutput(raw)?raw:suggestOutput(root)
@@ -1996,7 +2019,7 @@ exports.decode=wire=>{
    if(!updateBox.open)updateBox.showModal()
    if(installed){status.textContent=installed;return}
    updates.disabled=true;upgrade.hidden=true;notes.textContent=''
-   status.textContent='运行中 2.4.0-dev.17 · '+(op==='check'?'正在查询官方 GitHub…':'请确认升级，完成前请勿退出工程')
+   status.textContent='运行中 2.4.0-dev.18 · '+(op==='check'?'正在查询官方 GitHub…':'请确认升级，完成前请勿退出工程')
    try{
     const r=await rpc('update',{op,id:ticket})
     ticket=r.id
@@ -2046,12 +2069,12 @@ exports.decode=wire=>{
   const mode=$('writeMode')
   mode.addEventListener('change',()=>template.hidden=mode.value!=='new'||!root||window.nativeOnly())
   window.syncBar=()=>{
-    const native=!root||window.nativeOnly()
+    const native=!root||!root.psdRoot&&window.nativeOnly()
     $('aidraft').hidden=native||!/(系统|System)$/i.test(root.name.trim())
-    $('personal').textContent=native?'生成 Prefab…':'一键新建'
+    $('personal').textContent=native?'生成 Prefab…':'一键生成'
     $('personal').title=native?'保留当前编辑，打开原生导出与增量设置':'按内置规则新建，不覆盖已有目录'
     exportButton.hidden=native
-    template.hidden=native||mode.value!=='new'
+    template.hidden=native||!!root?.psdRoot||mode.value!=='new'
     $('previewLast').hidden=!root
     if(selected){
       const n=selected.n
