@@ -34,8 +34,8 @@ install_workbench() (
     trap 'rm -rf "$lock"' EXIT
     trap 'exit 1' HUP INT TERM
     zip="$lock/creator.zip"
-    curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.17/Creator-2.4.0-dev.17.zip -o "$zip"
-    printf '%s  %s\n' 3a64373434491d2ee27ce81cc352c1033f9bd09428ada49fc71a331acf135ec4 "$zip" | shasum -a 256 -c -
+    curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.18/Creator-2.4.0-dev.18.zip -o "$zip"
+    printf '%s  %s\n' 9d1898a4c57e7aca842aa361c8c4d5a882d2275437f0694eafc1f91072ce7aba "$zip" | shasum -a 256 -c -
     unzip -q "$zip" -d "$lock"
     src="$lock/cocos-ui-workbench"
     [ "$(plutil -extract name raw "$src/package.json")" = cocos-ui-workbench ] || fail "包名不匹配"
@@ -45,7 +45,7 @@ install_workbench() (
     check_packages
     mv -hn "$src" ./
     [ ! -d "$src" ] && [ -f ./cocos-ui-workbench/package.json ] || fail "安装目标出现冲突"
-    echo "已安装 2.4.0-dev.17。Figma 首次导入 $PWD/cocos-ui-workbench/figma/manifest.json"
+    echo "已安装 2.4.0-dev.18。Figma 首次导入 $PWD/cocos-ui-workbench/figma/manifest.json"
 )
 
 # Only start once the full function has arrived over the pipe.

@@ -1,6 +1,8 @@
-# Cocos UI Workbench 2.4.0-dev.17
+> 开发版 dev.18 请看 [分层 PSD 使用说明](union/cocos-ui-workbench/PSD.md)。
 
-**一次安装，内含 Figma 发送端。** [Creator 扩展 ZIP](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.17/Creator-2.4.0-dev.17.zip) · [完整包 ZIP](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.17/Workbench-2.4.0-dev.17-public.zip) · [SHA256SUMS](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.17/SHA256SUMS)
+# Cocos UI Workbench 2.4.0-dev.18
+
+**一次安装，内含 Figma 发送端。** [Creator 扩展 ZIP](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.18/Creator-2.4.0-dev.18.zip) · [完整包 ZIP](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.18/Workbench-2.4.0-dev.18-public.zip) · [SHA256SUMS](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.18/SHA256SUMS)
 
 首次安装后，在 Figma 桌面端选择 **Plugins → Development → Import plugin from manifest…**，打开工程里的 `packages/cocos-ui-workbench/figma/manifest.json`。同路径升级只需关闭再运行该插件。旧登记指向其他位置时先保留原文件，再移除旧的本地登记并导入新路径一次。
 
@@ -35,7 +37,7 @@ cd figma-ui-workbench/union && sh build.sh
 
 构建成功后，保存并关闭目标工程，将当前目录中的整个 `cocos-ui-workbench` 文件夹复制到目标工程的 `packages/` 下。已有旧版请先备份移出。重开工程后选择 **扩展 → Cocos UI Workbench**。
 
-**[美术画框与交互命名规范](docs/figma-art-guide.zh-CN.md)** · [迁移与回退](union/MIGRATION.md) · 公开整理版，Creator 2.4.0-dev.17，Figma 2.4.0-dev.17。
+**[美术画框与交互命名规范](docs/figma-art-guide.zh-CN.md)** · [迁移与回退](union/MIGRATION.md) · 公开整理版，Creator 2.4.0-dev.18，Figma 2.4.0-dev.18。
 
 把 Figma 的一个画框或分层 PSD 变成 Cocos Creator 可复用的界面预制体（Prefab）。可以先整理层级、合并静态图片、检查文字和按钮，再写入工程。第一次建议用空工程试做一个弹窗。
 
@@ -47,7 +49,7 @@ cd figma-ui-workbench/union && sh build.sh
 
 把主界面、列表卡片和详情放入一个系统父 Frame，选中最外层发送。详见[美术编排](union/系统编排.md)和[快速使用](union/快速使用.md)。普通一键按局部层级、同名键和明确双态识别交互。无明确目标时请检查提示，业务操作由项目接入。
 
-- **一键新建** 生成入口、卡片、详情、共享资源及交互控制器，不加载模型。示例入口为 `assets/FestivalGiftSystem/prefab/dialog/FestivalGiftSystem.prefab`。已有同名目录会停止。
+- **一键生成** 生成入口、卡片、详情、共享资源及交互控制器，不加载模型。示例入口为 `assets/FestivalGiftSystem/prefab/dialog/FestivalGiftSystem.prefab`。已有同名目录会停止。
 - **AI 新建并生成脚本草稿** 仅适用于未手改的完整系统。详情动作名与文字一致，限领取或购买。本地模型分类，固定生成器组装 TS，结果框可下载到工程外审查。按 Shift 点击仅取草稿。支付和发奖由项目接入。
 - 模型不随包分发。已验证的独立本地目录 `~/.workbench/local-ai-v1/` 下放 Qwen3-0.6B Q8_0 的 `qwen.gguf`、`llama-b13718/llama-completion` 与同版动态库。仅使用自行核验的可信来源。无依赖或语义冲突时 AI 新建停止。普通生成无需配置。
 
@@ -58,9 +60,9 @@ cd figma-ui-workbench/union && sh build.sh
 **下载双端完整 ZIP**
 
 1. 从页首选一个 ZIP 和 SHA256SUMS，放在同一个空目录。GitHub 的 Source code 需另行构建。
-2. 完整包执行 `grep '  Workbench-2.4.0-dev.17-public.zip$' SHA256SUMS | shasum -a 256 -c -`，扩展包用 `grep '  Creator-2.4.0-dev.17.zip$' SHA256SUMS | shasum -a 256 -c -`。仅在对应文件显示 OK 后解压。整包顶层 figma 仅用于兼容旧路径。
+2. 完整包执行 `grep '  Workbench-2.4.0-dev.18-public.zip$' SHA256SUMS | shasum -a 256 -c -`，扩展包用 `grep '  Creator-2.4.0-dev.18.zip$' SHA256SUMS | shasum -a 256 -c -`。仅在对应文件显示 OK 后解压。整包顶层 figma 仅用于兼容旧路径。
 3. 按[迁移说明](union/MIGRATION.md)核对 Node 可执行文件。可用 `node -v` 和 `shasum -a 256 "$(command -v node)"` 检查版本和摘要。版本相同也要匹配摘要。若 Creator 找不到它，在启动 Creator 的环境中将 `CUI_NODE` 指向该可执行文件的绝对路径。
-4. **Creator 端**。保存并关闭目标工程，把整个 `cocos-ui-workbench` 复制到该工程的 `packages` 下，缺目录可新建。确认路径为 `工程/packages/cocos-ui-workbench/package.json`。打开工程，从 **扩展 → Cocos UI Workbench** 进入。示例显示「生成 Prefab…」，导入未编辑的 Figma 画框后显示「一键新建」。
+4. **Creator 端**。保存并关闭目标工程，把整个 `cocos-ui-workbench` 复制到该工程的 `packages` 下，缺目录可新建。确认路径为 `工程/packages/cocos-ui-workbench/package.json`。打开工程，从 **扩展 → Cocos UI Workbench** 进入。示例显示「生成 Prefab…」，导入未编辑的 Figma 画框后显示「一键生成」。
 5. **Figma 桌面端**。打开设计文件，在主菜单选 **Plugins → Development → Import plugin from manifest…**（插件 → 开发 → 从清单导入插件），首次选择工程内的 `packages/cocos-ui-workbench/figma/manifest.json`。再到 Plugins → Development 找到 **Figma UI Workbench · 本地桥接** 并运行。确认「发送当前选区」可见。
 
 ## 连接与发送
@@ -89,7 +91,7 @@ cd figma-ui-workbench/union && sh build.sh
 
 点「导入 PSD」，选择 RGB 8 位分层文件，核对文件名后点「导入工作台」。看到「PSD 已载入」后检查提示和画布。首次建议保留图层范围，按需开启「裁去透明边缘」并检查边缘位置。
 
-- 默认排除隐藏组及其子层。要在运行时显示它们，勾选「导出隐藏层并保持未激活」。原生比较计数包含根节点，导入提示不含根，排除父组会连同后代一起扣除。
+- 页签状态及关联页面会保留，其余默认排除隐藏组及其子层。要在运行时显示它们，勾选「导出隐藏层并保持未激活」。原生比较计数包含根节点，导入提示不含根，排除父组会连同后代一起扣除。
 - 文字默认生成可编辑 Label。缺字体或复杂样式可选「文字使用图片」。按钮前缀识别可关。复杂混合与特效建议先在副本中栅格化。
 - 单文件上限 512 MB，解码像素预算约 4800 万。超限时拆分设计。透明源图先检查源文件，不要靠切换裁边强行更新。
 
@@ -105,7 +107,7 @@ cd figma-ui-workbench/union && sh build.sh
 
 **更新插件**。先保存草稿、关闭 Figma 工作台插件。手动替换时关闭目标工程，备份旧扩展及项目配置、资产和 meta，移出旧包再完整复制。已登记工程内清单时，重新运行即可。若仍在用外部目录，它不会自动更新，请按页首说明迁移。
 
-**适用范围**　「一键新建」按每组一个新目录输出，不能对新包直接套用旧路径增量。旧版原生输出继续使用原路径及原映射做增量。不要移动原件、删除保护文件或用新建覆盖。
+**适用范围**　「一键生成」按每组一个新目录输出，不能对新包直接套用旧路径增量。旧版原生输出继续使用原路径及原映射做增量。不要移动原件、删除保护文件或用新建覆盖。
 
 **仅换图**。原生输出使用同一份设计、稳定图层 ID、原目录和原名称。在「生成 Prefab」选「仅更新同尺寸图片，保留 UUID」→「检查变更」，逐张核对后才点「确认替换」。这不会同步布局、文字和组件。缺旧快照、ID 缺失或重复、临时 ID、透明或无法解码的图片、共享图分化及手绑冲突都可能阻止更新。保留原资源，修复来源或改用新目录。模板产物请新建。
 

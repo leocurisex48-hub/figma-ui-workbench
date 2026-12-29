@@ -1,22 +1,18 @@
-# Workbench 2.4.0-dev.17 公开整理版
+# Workbench 2.4.0-dev.18 本地验证版
 
 仅限 macOS Apple Silicon、Creator 2.4.10。普通导入与生成在编辑器内完成。模板用本机 Node 24.24.0 darwin-arm64，可执行文件 SHA256 必须为 83f766c7d54f39f0f8f99bf6ae4364c1db505399c2fb270155d3d975d2789c37，可通过启动环境 CUI_NODE 指定绝对路径。无需 AI、模型额度、账号密钥或外网。依赖和许可随包。在线链接导入另需网络，离线请用设计包或 PSD。
 
 ## 安装双端
 
-[扩展包](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.17/Creator-2.4.0-dev.17.zip) · [完整包](https://github.com/leocurisex48-hub/figma-ui-workbench/releases/download/v2.4.0-dev.17/Workbench-2.4.0-dev.17-public.zip)
+此版本未发布。退出测试工程后先备份原插件并移到 packages 外，再将安装包中的 cocos-ui-workbench 整个目录放入测试工程 packages。请保留隐藏文件，不要合并目录。回退时关闭测试工程，移出新版，放回原插件。插件回退不改变已生成资源。
 
-关闭工程并在工程的 packages 目录执行以下命令。已有旧包时先按下文更新。
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/leocurisex48-hub/figma-ui-workbench/main/install.sh | sh
-```
+[分层 PSD 使用说明](cocos-ui-workbench/PSD.md)
 
 首次在 Figma 桌面端打开 Plugins → Development → Import plugin from manifest，选工程里的 `packages/cocos-ui-workbench/figma/manifest.json`。同路径更新只需重新运行，首次从外部路径迁移时保留旧文件、移除旧的本地登记并导入新路径一次。
 
 ## Creator 手动更新
 
-双端均为 2.4.0-dev.17。修复 Figma 桌面端选区和发送响应丢失。dev.16 可通过检查更新安装新版，请先关闭 Figma 工作台插件。
+双端均为 2.4.0-dev.18。本地包请手动安装。以下在线步骤适用于将来的公开版本。
 
 1. 保存工作台草稿。在「更多 → 帮助 → 检查更新」手动查官方 GitHub Releases。普通生成不会触发更新查询。包含预发布，按版本号比较，忽略草稿。在无网络、限流或未发现可核实安装包时不会显示已是最新。
 2. 查看纯文本说明，点击「下载并升级」，再核对系统对话框中的工程和版本。确认后自动复核列表、下载同一版本的 SHA256SUMS 与 Creator 单包，核对 SHA256 及 GitHub 提供的 digest。校验依据来自同一官方仓库，不提供独立签名保证。仅支持当前打包脚本的普通文件 ZIP。请勿在升级时切换项目、退出或操作插件目录。
@@ -30,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/leocurisex48-hub/figma-ui-workbench
 1. 扩展包和完整包任选一个。与 SHA256SUMS 放在同一目录，仅核对下载的条目，确认 SHA256 一致再解压。
 2. 保存并关闭目标工程，备份 packages 中的旧插件、local、.fui-sync、assets 和全部 meta。把旧工作台移出 packages，整目录复制 cocos-ui-workbench 到工程 packages，避免叠加安装。仅安装 Creator 时可用仓库首页校验命令。
 3. 按页首说明导入工程内清单。整包顶层 figma 是兼容副本，无需重复登记。打开 Creator 工作台后核对两端短码再允许配对，默认端口 41739。
-4. 在空工程发送一个父画框，核对收稿后点「一键新建」。入口为 `assets/输出名/prefab/dialog/输出名.prefab`，复用组件在包内 prefab/render，图片和脚本分别在 images 与 scripts（按需生成）。搬运时带齐整个目录及同级 .meta，先查同名和 UUID 冲突。旧资产不自动迁移。同名停止，勿删旧输出强行重跑。手调与增量走「更多」里的原生生成流程，先检查变更。
+4. 在空工程发送一个父画框，核对收稿后点「一键生成」。入口为 `assets/输出名/prefab/dialog/输出名.prefab`，复用组件在包内 prefab/render，图片和脚本分别在 images 与 scripts（按需生成）。搬运时带齐整个目录及同级 .meta，先查同名和 UUID 冲突。旧资产不自动迁移。同名停止，勿删旧输出强行重跑。手调与增量走「更多」里的原生生成流程，先检查变更。
 5. 回退时关闭目标工程和桥接插件，把新版移出，恢复旧插件目录及对应配置。新版生成物不会随扩展回退，涉及资产恢复请单独核对备份和后续编辑。 回退到 dev.16 时扩展内没有发送端，请恢复原外部发送端的清单登记。
 
 ## 可选 AI
