@@ -252,9 +252,11 @@ const PSD=(()=>{
     '_N$spacingX':x?spacing:0,'_N$spacingY':x?0:spacing,
     '_N$paddingLeft':x?start:0,'_N$paddingRight':x?end:0,'_N$paddingTop':x?0:start,'_N$paddingBottom':x?0:end}))
  }
+ const rowLists=new Map(),ranges=new Map(),pending=[]
  function scroll(n,cs){
   const items=cs.filter(c=>role(c)==='item')
   const matches=items.filter(c=>c.name===n.name+'_item')
+  for(const item of items)rowLists.set(item,n)
   if(matches.length>1)error(n,'重复模板 '+matches[0].name+'，只保留一个，其他示意条目请分别编号')
   if(matches.length)templates.push(matches[0])
   const auto=matches.length||/_[hv]_scroll$/.test(n.name)
@@ -344,11 +346,40 @@ const PSD=(()=>{
   if(r==='scroll')scroll(n,cs)
   if(r==='bar'){
    const fill=one(n,cs.filter(c=>sprite(c)&&/填充|fill/i.test(c.name)),'请标明唯一填充_img，底槽另放')
-   const track=one(n,cs.filter(c=>sprite(c)&&c!==fill),'请保留独立底槽_img')
+   const rest=cs.filter(c=>sprite(c)&&c!==fill)
+   const track=one(n,rest.length>1?rest.filter(c=>/(?:^|[_ -])track(?:[_ -]|$)|底槽/i.test(c.name)):rest,'请保留唯一底槽 track_img，其他装饰图不要标为底槽')
    if(fill.transparentSource)error(fill,'填充图透明，请恢复有效像素')
    if(fill.ax==null)fill.ax=0
    if(track.w<fill.w)error(fill,'填充超出完整长度，请核对底槽宽度')
-   jobs.push((add,get)=>add(n,'cc.ProgressBar',{'_N$barSprite':get(fill,'Sprite'),'_N$mode':0,'_N$totalLength':track.w,'_N$progress':fill.w/track.w}))
+   const inset=fill.x-track.x,top=fill.y-track.y
+   if(inset<0||inset+fill.w>track.w||top<0||top+fill.h>track.h)error(fill,'填充超出底槽，请核对填充位置与尺寸')
+   let length=track.w
+   if(inset>0){
+    length-=2*inset
+    const centered=top>=0&&top*2+fill.h===track.h
+    const list=rowLists.get(parent)
+    // A partial row may precede the full example. Only share evidence
+    // inside one list and for identical track pixels and local geometry.
+    const share=list&&track.png&&!track.projectFrame&&centered
+    const key=[track.w,track.h,inset,top,fill.h].join('/')
+    if(centered&&fill.w===length){
+     if(share){
+      if(!ranges.has(list))ranges.set(list,new Map())
+      const tracks=ranges.get(list)
+      if(!tracks.has(track.png))tracks.set(track.png,new Map())
+      tracks.get(track.png).set(key,parent)
+     }
+    }else if(rest.length===1){
+     // Two sprites need no reference row. Keep the drawn width even
+     // when the trailing inset is smaller than the leading one.
+     length=Math.max(length,fill.w)
+    }else pending.push(()=>{
+     const example=share&&ranges.get(list)?.get(track.png)?.get(key)
+     if(!example||example===parent||fill.w>length)
+      error(fill,'无法确认多图进度条的内缩范围，请核对底槽与填充对齐，或在同一列表保留同底槽的对称满进度示例')
+    })
+   }
+   jobs.push((add,get)=>add(n,'cc.ProgressBar',{'_N$barSprite':get(fill,'Sprite'),'_N$mode':0,'_N$totalLength':length,'_N$progress':fill.w/length}))
   }
   if(r==='edit'){
    const bg=one(n,cs.filter(sprite),'请保留一张输入底图')
@@ -364,6 +395,7 @@ const PSD=(()=>{
   cs.forEach(c=>visit(c,n))
  }
  visit(root,null)
+ pending.forEach(check=>check())
  function bind(objects,push,controller){
   const add=(n,type,fields)=>{
    const ref=push({__type__:type,_name:'',_objFlags:0,node:id(n),_enabled:true,_id:'',...fields})
