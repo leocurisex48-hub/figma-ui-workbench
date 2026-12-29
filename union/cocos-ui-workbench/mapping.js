@@ -25,12 +25,36 @@ function flatten(recipe){
   }
   visit(recipe.tree,false);return rows;
 }
-function attach(map,recipe,files,name){
+function verifyItems(target,map){
+  if(!map.itemHashes)return
+  if(fs.realpathSync(target)!==target)throw Error('条目路径异常')
+  for(const [leaf,digest] of Object.entries(map.itemHashes||{})){
+    if(!/^[^/\\:]+_scroll_item\.prefab(?:\.meta)?$/.test(leaf))throw Error('条目映射路径异常')
+    if(hash(regular(path.join(target,leaf)))!==digest)throw Error('条目文件已变化，请换名称新建 '+leaf)
+  }
+}
+function attach(map,recipe,files,name,root,sourceIds){
+  if(root&&require('./psd').hasLists(root)){
+    const items=Object.keys(files).filter(k=>k!==name+'/'+name+'.prefab'&&k.endsWith('_scroll_item.prefab'))
+    if(items.length)map.itemHashes=Object.fromEntries(items.flatMap(k=>[k,k+'.meta']).map(k=>[path.basename(k),hash(files[k])]))
+  }
   if(!recipe)return;
   const nodes=inspect(JSON.parse(Buffer.from(files[name+'/'+name+'.prefab'])));
   const rows=flatten(recipe).filter(r=>!r.skip);
-  if(rows.length!==nodes.length||recipe.source!==map.source)throw Error('节点映射与导出层级不一致');
-  rows.forEach(({rule},i)=>rule.fileId=nodes[i].fileId);
+  if(root&&sourceIds&&require('./psd').hasLists(root)){
+    const ids=new Set(nodes.map(n=>n.fileId))
+    function bind(rule,n){
+      if(rule.children.length!==n.children.length||!!rule.props.skip!==!!n.skip)throw Error('节点映射与列表层级不一致 '+n.name)
+      if(n.skip)return
+      const id=sourceIds.get(n)
+      if(!id||!ids.delete(id))throw Error('缺少列表节点映射 '+n.name)
+      rule.fileId=id
+      n.children.forEach((child,i)=>bind(rule.children[i],child))
+    }
+    if(recipe.source!==map.source)throw Error('画框来源不一致')
+    bind(recipe.tree,root)
+  }else if(rows.length!==nodes.length||recipe.source!==map.source)throw Error('节点映射与导出层级不一致');
+  else rows.forEach(({rule},i)=>rule.fileId=nodes[i].fileId);
   map.recipe=recipe;
   map.prefabUuid=JSON.parse(Buffer.from(files[name+'/'+name+'.prefab.meta'])).uuid;
 }
@@ -46,6 +70,10 @@ function read(project,url){
   const uuid=JSON.parse(regular(file+'.meta')).uuid;
   if(!uuid||map.prefabUuid&&map.prefabUuid!==uuid)throw Error('Prefab UUID 已变化，不能覆盖映射');
   if(!map.prefabUuid&&path.basename(file,'.prefab')!==path.basename(path.dirname(file)))throw Error('旧版请使用原始文件名');
+  if(map.itemHashes){
+    const dir=url.includes('/prefab/dialog/')&&map.textureDir==='../../images'?path.resolve(path.dirname(file),'../render'):path.dirname(file)
+    verifyItems(dir,map)
+  }
   const bytes=regular(file),nodes=inspect(JSON.parse(bytes));
   return {index,map,nodes,uuid,stamp:hash(hash(raw)+uuid+hash(bytes))};
 }
@@ -84,4 +112,4 @@ function mapping(project,{url,stamp,recipe,aliases=[]}){
   }
   return {stamp:state.stamp,nodes,source:map.source,recipe:map.recipe,textureDir:map.textureDir||'textures'};
 }
-module.exports={mapping,attach,inspect};
+module.exports={mapping,attach,inspect,verifyItems};

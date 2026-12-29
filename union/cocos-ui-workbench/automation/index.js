@@ -7,7 +7,7 @@ const interaction=require('./interaction')
 const {validate}=require('../core')
 const {writeNew}=require('../importer')
 const crypto=require('crypto')
-const version='2.4.0-dev.18'
+const version='2.4.0-dev.27'
 const hash=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex')
 const walk=n=>[n,...n.children.flatMap(walk)]
 function fill(rgba){
@@ -42,14 +42,16 @@ function create({project,snapshot}){
     return {ok:true,version,...write(q.op==='changes'?'preview':'apply')}
    }
    validate(raw)
-   if(raw.root.psdRoot){
+   if(raw.root.psdRoot||require('../psd').hasLists(raw.root)){
+    if(!raw.root.psdRoot&&(q.aiCreate||q.keepSubtrees?.length))throw Error('列表请使用本地规则，不能覆盖保护项')
     if(q.aiCreate)throw Error('PSD 仅使用本地规则')
     if(q.op==='preview')require('../psd').compile(raw.root,n=>require('../margin')(project,n.psdPath))
     const token=hash([raw,folder,images,q.name,version])
-    if(q.op==='preview')return {ok:true,version,token,personal:true,components:['PSD'],warnings:[]}
+    if(q.op==='preview')return {ok:true,version,token,personal:true,components:[raw.root.psdRoot?'PSD':'ScrollView'],warnings:[]}
     if(q.token!==token||!q.key)throw Error('STALE')
     const old=jobs.get(q.key)
     if(old&&old.token!==token)throw Error('CONFLICT')
+    if(old&&require('../psd').hasLists(raw.root))throw Error('列表已生成，请另取名称新建')
     if(old)return structuredClone(old)
     const result={ok:true,version,token,...write('new')}
     jobs.set(q.key,structuredClone(result))

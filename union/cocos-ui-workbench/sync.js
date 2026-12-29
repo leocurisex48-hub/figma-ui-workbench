@@ -1,10 +1,15 @@
 'use strict';
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
-function indexPath(project,target){
+function indexPath(project,target,create=true){
   const dir=path.join(project,'.fui-sync');
-  if(!fs.existsSync(dir))fs.mkdirSync(dir);
-  if(fs.lstatSync(dir).isSymbolicLink()||!fs.statSync(dir).isDirectory())throw Error('映射目录异常');
+  try{
+    const st=fs.lstatSync(dir);
+    if(st.isSymbolicLink()||!st.isDirectory())throw Error('映射目录异常');
+  }catch(e){
+    if(e.code!=='ENOENT')throw e;
+    if(create)fs.mkdirSync(dir);
+  }
   return path.join(dir,hash(path.relative(project,target).split(path.sep).join('/'))+'.json');
 }
 function record(root,files,name,links){

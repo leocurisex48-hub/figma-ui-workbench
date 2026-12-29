@@ -128,7 +128,26 @@ async function check([snapshot,mini,guided,manual,explicit,unrelated,request]){
  list.children[2].name=list.children[1].name
  assert.equal(find(compile(duplicate).root,'任务_scroll').children[1].children[0].children.length,3)
  const generate=(snapshot,name)=>runner(project,name==='Growth'?request:{op:'generate',personal:true,quick:true,name,key:name,config:{},snapshot})
- assert.match((await generate(snapshot,'Growth')).error,/成长任务.*弹窗_margin.*未找到/)
+ const plain=await generate(snapshot,'Plain')
+ assert(plain.ok,plain.error)
+ const a0=JSON.parse(fs.readFileSync(project+'/'+plain.url.slice(5)))
+ assert.deepEqual(a0.find(n=>n._name==='弹窗_margin')._components,[])
+ assert.throws(()=>PSD.compile(root),/未能检查/)
+ const resolve=require(plugin+'/margin')
+ assert.equal(resolve(project,'test'),null)
+ assert.throws(()=>resolve(project+'/missing','test'),/ENOENT/)
+ const scan=fs.readdirSync
+ fs.mkdirSync(assets+'/nested')
+ try{
+  fs.readdirSync=(dir,...args)=>{if(dir===assets+'/nested')throw Error('EACCES');return scan(dir,...args)}
+  assert.throws(()=>resolve(project,'test'),/EACCES/)
+ }finally{fs.readdirSync=scan}
+ const ts=assets+'/MarginNode.ts'
+ fs.writeFileSync(ts,'const {ccclass, property}=cc._decorator; @ccclass export default class MarginNode extends cc.Component {}')
+ assert.throws(()=>resolve(project,'test'),/缺少或损坏/)
+ fs.writeFileSync(ts+'.meta',JSON.stringify({uuid,importer:'typescript'}))
+ assert.equal(resolve(project,'test'),type)
+ fs.unlinkSync(ts);fs.unlinkSync(ts+'.meta')
  fs.writeFileSync(script,'cc.Class({extends:cc.Component})')
  fs.writeFileSync(script+'.meta',JSON.stringify({ver:'1.0.5',uuid,importer:'javascript',isPlugin:false,subMetas:{}}))
  fs.mkdirSync(assets+'/other')

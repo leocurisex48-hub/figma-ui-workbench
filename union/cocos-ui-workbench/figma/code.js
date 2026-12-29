@@ -221,7 +221,7 @@ async function collect(node, warnings, budget) {
   if(section || simple && 'children' in node && (section||node.opacity===1) && (!paints||Array.isArray(paints)) &&
      !node.children.some(n=>n.visible&&n.isMask) && !(node.strokes && node.strokes.length) &&
      !node.cornerRadius && !node.itemReverseZIndex &&
-     (!node.clipsContent||node.children.every(n=>{
+     (!node.clipsContent||/_scroll$/.test(node.name)||node.children.every(n=>{
        const r=n.absoluteRenderBounds;
        return !r||(r.x>=b.x&&r.y>=b.y&&r.x+r.width<=b.x+b.width&&r.y+r.height<=b.y+b.height);
      }))) {

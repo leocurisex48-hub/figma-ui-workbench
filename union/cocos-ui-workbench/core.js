@@ -30,8 +30,9 @@ function validate(data){
   visit(data.root,0);
   return data.root;
 }
-function pack(root,output,onSprite,margin){
-  const plan=root.psdRoot&&PSD.compile(root,margin);
+function pack(root,output,onSprite,margin,sourceIds,manual=false){
+  const source=root,manualRefs=manual&&root.fid&&!root.designSource?.startsWith("psd:")?new Map():null
+  const plan=(root.psdRoot||PSD.hasLists(root))&&PSD.compile(root,margin);
   if(plan)root=plan.root;
   const folder=safeName(output), files={}, images=new Map(), objects=[];
   const ref=i=>({__id__:i}), asset=id=>({__uuid__:id});
@@ -70,7 +71,7 @@ function pack(root,output,onSprite,margin){
       _contentSize:{__type__:'cc.Size',width:n.w,height:n.h},_anchorPoint:{__type__:'cc.Vec2',x:ax(n),y:ay(n)},
       _trs:{__type__:'TypedArray',ctor:'Float64Array',array:[x,y,0,0,0,0,1,1,1,1]},
       _eulerAngles:{__type__:'cc.Vec3',x:0,y:0,z:0},_skewX:0,_skewY:0,_is3DNode:false,_groupIndex:0,groupIndex:0,_id:''};
-    const id=add(node);if(plan)plan.refs.set(n,id);
+    const id=add(node);if(plan)plan.refs.set(n,id);else if(manualRefs)manualRefs.set(n,id);
     function component(type,fields){
       node._components.push(add({__type__:'cc.'+type,_name:'',_objFlags:0,node:id,_enabled:true,_id:'',...fields}));
     }
@@ -90,10 +91,14 @@ function pack(root,output,onSprite,margin){
     if(n.button)component('Button',{clickEvents:[],'_N$interactable':true,'_N$transition':0,transition:0,'_N$target':id});
     for(const c of n.children)if(!c.skip)node._children.push(visit(c,n,id));
     node._prefab=add({__type__:'cc.PrefabInfo',root:ref(1),asset:ref(0),fileId:uuid().split('-').join('').slice(0,22),sync:false});
+    if(sourceIds)sourceIds.set(plan?plan.originals.get(n):n,objects[node._prefab.__id__].fileId);
     return id;
   }
   visit(root,null,null);
   if(plan)plan.bind(objects,add,PSD.scripts(write,uuid,encoder));
+  if((plan||manualRefs)&&!root.psdRoot)require('./automation/style').bindLists(plan||{refs:manualRefs},objects,source,folder,write,uuid,encoder,PSD.classId,
+    require('./automation/scope-plan'),require('fs').readFileSync(require('path').join(__dirname,'automation/scopes.txt'),'utf8'))
+  if(plan)PSD.splitItems(plan,objects,folder,safeName,write,uuid);
   write(folder+'.prefab',objects);
   write(folder+'.prefab.meta',{ver:'1.3.2',uuid:uuid(),importer:'prefab',optimizationPolicy:0,asyncLoadAssets:false,readonly:false,subMetas:{}});
   return files;

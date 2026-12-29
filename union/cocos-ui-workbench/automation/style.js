@@ -33,7 +33,16 @@ function apply(root,files,name,jobs){
   ids.set(n,i);n.children.forEach((c,j)=>visit(c,v._children[j].__id__))
  }
  visit(root,1)
+ bind(a,ids,jobs)
+ files[key]=Buffer.from(JSON.stringify(a))
+}
+// Compiled lists insert view/content nodes. Use the original object map so
+// legacy popup and tab bindings still address their actual node indices.
+function bind(a,ids,jobs){
+ const ref=__id__=>({__id__})
  for(const {n,k,target} of jobs){
+  if(!ids.has(n)||target&&!ids.has(target))throw Error(n.name+' · 请保留完整页签和弹窗结构')
+  if(a[ids.get(n)]._components.some(r=>a[r.__id__].__type__==='cc.'+k))continue
   const i=ids.get(n),v=a[i],props={node:ref(i),_enabled:true,__type__:'cc.'+k}
   if(k==='ScrollView')Object.assign(props,{content:ref(ids.get(target)),horizontal:false,vertical:true})
   if(k==='Layout')props['_N$layoutType']=2
@@ -42,6 +51,62 @@ function apply(root,files,name,jobs){
   if(k==='Toggle')Object.assign(props,{'_N$isChecked':target.active!==false,checkEvents:[],checkMark:a[ids.get(target)]._components.find(r=>a[r.__id__].__type__==='cc.Sprite')})
   v._components.push(ref(a.push(props)-1))
  }
- files[key]=Buffer.from(JSON.stringify(a))
 }
-module.exports={inspect,apply}
+// Map the source nodes by identity, not by child index. The compiled
+// hierarchy may already include masks, views and generated content nodes.
+function bindLists(compiled,objects,source,folder,write,uuid,encoder,classId,scopePlan,script){
+ const {plan,find}=scopePlan
+ const ids=new Map()
+ for(const [copy,ref] of compiled.refs)ids.set(compiled.originals?.get(copy)||copy,ref.__id__)
+ const path=new Map(),owner=new Map(),templates=new Set(compiled.templates?.map(c=>compiled.originals.get(c)))
+ function index(n,parent,asset){
+  if(templates.has(n))asset=n
+  path.set(n,parent?parent+'/'+n.name:n.name)
+  owner.set(n,asset)
+  for(const c of n.children)index(c,path.get(n),asset)
+ }
+ index(source,'',source)
+ const jobs=inspect(source)
+ const nativeTabs=new Set(jobs.filter(j=>j.k==='Toggle').map(j=>j.n))
+ let groups
+ try{groups=plan(source,()=>{},nativeTabs)}
+ catch(e){throw Error(source.name+' / '+e.message.split('。请修正命名')[0]+'。请修正交互层级或分开发送列表与交互组')}
+ const scripted=new Set()
+ const handlers=[]
+ for(const g of groups){
+  if(!ids.has(g.scope))continue
+  for(const t of g.tabs)scripted.add(t)
+  handlers.push(g)
+ }
+ const skip=new Set()
+ for(const j of jobs)if(j.k==='ToggleContainer'&&j.n.children.some(t=>scripted.has(t))){
+  skip.add(j.n)
+  for(const t of j.n.children){skip.add(t);for(const child of t.children)skip.add(child)}
+ }
+ bind(objects,ids,jobs.filter(j=>!skip.has(j.n)))
+ if(!handlers.length)return
+ const key=uuid(),file=folder+'Interactions.js',type=classId(key)
+ write(file,encoder.encode(script))
+ write(file+'.meta',{ver:'1.0.5',uuid:key,importer:'javascript',isPlugin:false,loadPluginInEditor:false,subMetas:{}})
+ for(const g of handlers){
+  function link(n){
+   if(!ids.has(n)||owner.get(n)!==owner.get(g.scope))throw Error(path.get(n)+' · 交互引用跨越独立条目或指向已排除节点，请把交互组与目标保留在同一预制体')
+   if(n.script||n.bindings||n.clickEvents||n.events||n.protected||n.handBinding||n.components)
+    throw Error(path.get(n)+' · 已有交互或手动绑定，请拆分后生成')
+   return {__id__:ids.get(n)}
+  }
+  function attach(n,k,props){
+   const node=link(n),refs=objects[node.__id__]._components
+   if(!refs.some(r=>objects[r.__id__].__type__===k))refs.push({__id__:objects.push({__type__:k,node,_enabled:true,...props})-1})
+  }
+  const data={keys:g.keys,initial:g.initial}
+  for(const k of ['tabs','pages','buttons','rows','detail','titles','closes'])data[k]=g[k].map(link)
+  data.normal=g.pairs.map(p=>link(p[0]))
+  data.checked=g.pairs.map(p=>link(p[1]))
+  data.dots=g.tabs.map(t=>find(t,/^(dot|redDot|红点|提示点|badge|hintDot)$/i)[0]).map(n=>n?link(n):null)
+  for(const n of [...g.tabs,...g.rows,...g.buttons,...g.closes])
+   attach(n,'cc.Button',{'_N$target':link(n),clickEvents:[],_N$transition:0,'_N$interactable':true})
+  attach(g.scope,type,data)
+ }
+}
+module.exports={inspect,apply,bindLists}

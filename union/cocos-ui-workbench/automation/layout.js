@@ -69,6 +69,12 @@ module.exports=function(project,name,files,map){
   for(const [t,f,v] of written.reverse())try{safe(f);if(stat(f)?.ino===stat(t).ino&&fs.readFileSync(f).equals(v))fs.unlinkSync(f)}catch{}
   for(const d of dirs.reverse())try{safe(d);fs.rmdirSync(d)}catch{}
   throw e
- }finally{fs.rmSync(tmp,{recursive:true,force:true})}
+ }finally{
+  for(let i=0;i<entries.length;i++){
+   const t=path.join(tmp,String(i))
+   if(stat(t))fs.unlinkSync(t)
+  }
+  fs.rmdirSync(tmp)
+ }
  return 'db://assets/'+root
 }
