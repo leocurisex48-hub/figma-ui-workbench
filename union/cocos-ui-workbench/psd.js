@@ -202,9 +202,11 @@ const PSD=(()=>{
    if(parent!==root||kids(root).length!==1||cs.length!==1||role(cs[0])!=='content')error(n,'弹窗应为唯一外组，所有画面放在直系主体_content 内')
    if(cs[0].psdReview)error(cs[0],cs[0].psdReason)
    if(cs[0].w!==750||cs[0].h!==1000)error(cs[0],'请将主体尺寸设为 750 × 1000')
-   const type=margin&&margin(n)
-   if(!type)error(n,'请在目标 Creator 项目中生成并检查 MarginNode 脚本')
-   jobs.push(add=>add(n,type,{}))
+   const type=typeof margin==='function'?margin(n):undefined
+   if(type!==null){
+    if(!type)error(n,'未能检查目标工程，请在 Creator 工作台中生成')
+    jobs.push(add=>add(n,type,{}))
+   }
   }
   if(r==='content'&&role(parent)!=='margin')error(n,'请移入弹窗_margin，列表内容由工作台生成')
   if(r==='item'&&role(parent)!=='scroll')error(n,'请将条目直接放在 _scroll 下')
