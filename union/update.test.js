@@ -32,8 +32,8 @@ async function run(){
  const order=['2.4.0-dev.6','2.4.0-dev.13-r1','2.4.0-dev.15',version,'2.4.0','2.5.0-dev.1']
  for(let i=1;i<order.length;i++)assert(u.compare(order[i],order[i-1])>0)
  assert.throws(()=>u.compare('2.4.0-dev.01',version))
- const a=fixture('2.4.0-dev.19'),b=fixture('2.4.0-dev.20')
- assert.equal((await u.latest(async url=>JSON.stringify(url.endsWith('=1')?Array(100).fill(a.row):[b.row,{...b.row,draft:true}]))).v,'2.4.0-dev.20')
+ const a=fixture('2.4.0-dev.28'),b=fixture('2.4.0-dev.29')
+ assert.equal((await u.latest(async url=>JSON.stringify(url.endsWith('=1')?Array(100).fill(a.row):[b.row,{...b.row,draft:true}]))).v,'2.4.0-dev.29')
  fs.mkdirSync(root+'/runtime',{recursive:true});fs.mkdirSync(root+'/automation')
  for(const f of ['main.js','panel.js','runner.js','automation/index.js','runtime/Workbench.html'])fs.writeFileSync(root+'/'+f,'old')
  fs.copyFileSync(__dirname+'/cocos-ui-workbench/package.json',root+'/package.json')
@@ -46,8 +46,8 @@ async function run(){
   await assert.rejects(call(project,{op:'install',id:'stale'}))
   return call(project,{op:'install',id})
  }
- for(const k of ['duplicate','escape','link'])await assert.rejects(attempt(fixture('2.4.0-dev.19',k)),/格式/)
- for(const k of ['missing','wrong'])await assert.rejects(attempt(fixture('2.4.0-dev.19',k)),/Figma/)
+ for(const k of ['duplicate','escape','link'])await assert.rejects(attempt(fixture('2.4.0-dev.28',k)),/格式/)
+ for(const k of ['missing','wrong'])await assert.rejects(attempt(fixture('2.4.0-dev.28',k)),/Figma/)
  assert((await attempt(a,false)).cancelled)
  b.row.assets[0].digest='sha256:wrong';await assert.rejects(attempt(b),/摘要/)
  const rename=fs.renameSync
@@ -57,7 +57,7 @@ async function run(){
  }finally{fs.renameSync=rename}
  assert.equal(u.tree(root),old)
  const r=await attempt(a)
- assert.equal(u.tree(r.backup),old);assert.equal(r.pending,'2.4.0-dev.19')
+ assert.equal(u.tree(r.backup),old);assert.equal(r.pending,'2.4.0-dev.28')
  console.log('PASS version, pagination, invalid ZIP, digest, stale, concurrent, cancel, rollback, upgrade')
 }
 run().finally(()=>fs.rmSync(home,{recursive:true,force:true}))
