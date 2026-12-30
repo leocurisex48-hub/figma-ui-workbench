@@ -118,7 +118,7 @@ body:not([data-source="empty"]) #compactBar>:is(i,strong) {display:none!importan
 body {--p:#4456c4;--line:#d9dfe9;--ink:#1d293e;--sub:#526179}
 body[data-source=empty] main>section {background:#f1f4f9}
 body[data-source=empty] #sourceStart {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;
   width:min(84vw,940px);height:100%;margin:auto;gap:clamp(16px,2vw,28px);
   padding-bottom:4vh
 }
@@ -131,6 +131,9 @@ body[data-source=empty] #sourceStart {
   color:var(--ink);border:1px solid #d4dae7;background:white;border-radius:14px;
   box-shadow:0 3px 7px #20325308,0 10px 30px #20325306
 }
+body[data-source=empty] #compactBar #importLanhu {display:none}
+#compactBar #importLanhu {order:4;color:#136962;background:#e1f5f0}
+#sourceStart [data-source-action=lanhu] {--accent:#117b73;--wash:#e1f5f0}
 #sourceStart [data-source-action=psd] {--accent:#1263a1;--wash:#e0effb}
 #sourceStart .board {
   display:block;width:100%;height:auto;margin:0;background:var(--wash);

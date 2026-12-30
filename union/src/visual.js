@@ -60,5 +60,14 @@
         </svg>
         <span class="actionText"><b>选择 PSD 文件</b><span>从本机导入分层的 .psd 设计稿</span></span>
       </button>
+      <button type="button" data-source-action="lanhu">
+        <svg class="board" viewBox="0 0 340 170" aria-hidden="true">
+          <rect x="76" y="24" width="184" height="118" rx="12" fill="#fff" stroke="#59b5b3" stroke-width="2"/>
+          <rect x="92" y="42" width="58" height="58" rx="8" fill="#99e1db"/>
+          <path d="M166 52h70m-70 18h50m-50 18h60" stroke="#208381" stroke-width="7" stroke-linecap="round"/>
+          <rect x="92" y="114" width="148" height="12" rx="6" fill="#20b6a2"/>
+        </svg>
+        <span class="actionText"><b>导入蓝湖布局</b><span>选择布局 JSON 与 PNG 切图</span></span>
+      </button>
     </div>`)
 })()

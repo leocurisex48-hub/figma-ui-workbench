@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "蓝湖框选 · Cocos UI Workbench",
+  "version": "0.1.0",
+  "description": "仅在点击后截取蓝湖当前可见区域，在本地框选并导出工作台布局。",
+  "permissions": ["activeTab"],
+  "action": {"default_popup": "popup.html","default_title": "导出蓝湖框选布局"}
+}

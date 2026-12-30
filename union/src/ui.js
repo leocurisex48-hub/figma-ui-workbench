@@ -81,3 +81,36 @@ scrollProps.querySelector('button').onclick=()=>{
   const fields=body?{x,y}:{x,y,w,h,manualRect:true,psdAxis:axis.value,psdGap:gap.value===''?undefined:gap.valueAsNumber}
   change(()=>Object.assign(n,fields,{psdManual:true,psdReview:false,psdGuided:false,psdReason:''}))
 }
+
+function chooseLanhu(){
+  const picker=document.createElement('input')
+  picker.type='file';picker.multiple=true;picker.accept='.json,.png'
+  picker.onchange=()=>importLanhuFiles([...picker.files])
+  picker.click()
+}
+async function importLanhuFiles(files){
+  try{
+    const layouts=files.filter(f=>/\.json$/i.test(f.name))
+    if(layouts.length!==1)throw Error('请选择一份布局 JSON，可同时选中 PNG 切图')
+    if(files.reduce((sum,f)=>sum+f.size,0)>100*1024*1024)throw Error('导入总量超过 100 MB')
+    const guard=beginSource()
+    if(!guard)return
+    const data=JSON.parse(await layouts[0].text()), images=new Map()
+    for(const f of files.filter(f=>/\.png$/i.test(f.name))){
+      if(images.has(f.name))throw Error('重名切图 '+f.name)
+      const url=await new Promise((resolve,reject)=>{
+        const reader=new FileReader()
+        reader.onload=()=>resolve(reader.result)
+        reader.onerror=()=>reject(Error('读取失败 '+f.name))
+        reader.readAsDataURL(f)
+      })
+      images.set(f.name,url.split(',')[1])
+    }
+    if(guard())await load(LanhuLayout.convert(data,images),false,null,guard)
+  }catch(e){show('蓝湖导入失败 · '+e.message)}
+}
+
+$('importLanhu').onclick=chooseLanhu
+document.addEventListener('click',event=>{
+  if(event.target.closest('[data-source-action="lanhu"]'))chooseLanhu()
+})

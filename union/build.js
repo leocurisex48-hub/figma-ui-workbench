@@ -19,7 +19,7 @@ const page=read('src/base.html').replace('/* PSD */',()=>psd+"const scopePlan=((
 <p><label><input id="psdRaster" type="checkbox"> 文字使用图片（默认生成可编辑 Label）</label></p>
 <p>仅本机处理 RGB 8 位分层文件。复杂效果请先在 Photoshop 栅格化。导入会替换当前草稿。</p>
 <button onclick="this.closest('dialog').close()">取消</button> <button class="primary" id="psdStart">导入工作台</button></dialog>
-<script type="text/plain" id="workerCode">${worker.replace(/<\/script/gi,'<\\/script')}</script><script>${read('src/ui.js')}</script></html>`);
+<script type="text/plain" id="workerCode">${worker.replace(/<\/script/gi,'<\\/script')}</script><script>${read('src/lanhu.js')}\n${read('src/ui.js')}</script></html>`);
 fs.writeFileSync(dir+'runtime/Workbench.html',page.replace('</html>',()=>'<script>window.p11Reasons='+JSON.stringify(require('./cocos-ui-workbench/block').messages)+';'+read(dir+'automation/interaction.js')+'</script>'+read('src/auto.html')+'<style>'+read('src/visual.css')+'</style><script>'+read('src/visual.js')+'</script></html>'));
 
 // Keep the standalone sender as the single source for both downloads.
